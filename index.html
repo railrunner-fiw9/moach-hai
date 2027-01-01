@@ -141,7 +141,7 @@
       <div class="hud">
         <div class="hud-row">
           <div class="chip hot">דור <b id="hGen">1</b></div>
-          <div class="chip run">ניסיון <b id="hTry">1/16</b></div>
+          <div class="chip run">ניסיון <b id="hTry">1/28</b></div>
           <div class="chip">מרחק <b id="hDist">0</b> מ׳</div>
           <div class="chip rec">שיא <b id="hBest">0</b> מ׳</div>
           <div class="chip">עולם <b id="hLvl">1</b></div>
@@ -778,6 +778,15 @@ var CORE = (function () {
       skipGeneration();
     });
     el('btnTest').addEventListener('click', function () { startTest(); });
+    document.addEventListener('keydown', function (e) {
+      if (e.code === 'Space' || e.key === ' ') {
+        var tag = (e.target && e.target.tagName) || '';
+        if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+        e.preventDefault();
+        state.paused = !state.paused;
+        updateHud();
+      }
+    });
     el('btnReset').addEventListener('click', function () {
       var ok = window.confirm('לאפס את המוח ולהתחיל מאפס? כל ההתקדמות במכשיר הזה תימחק.');
       if (!ok) return;
@@ -1035,7 +1044,7 @@ var CORE = (function () {
     ctx.font = '10px system-ui, sans-serif';
     ctx.textAlign = 'right';
     ctx.fillText('0', padL - 4, padT + ih);
-    ctx.fillText(Math.round(maxM) + 'מ׳', padL - 4, padT + 8);
+    ctx.fillText(String(Math.round(maxM)), padL - 4, padT + 8);
 
     if (hist.length < 2) {
       ctx.textAlign = 'center';
