@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#06070e">
 <title>מוח חי — רשת עצבית שלומדת לשחק</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%230b1020'/%3E%3Ccircle cx='16' cy='15' r='6.5' fill='%233ff0d6'/%3E%3Ccircle cx='20' cy='27' r='3' fill='%23ff4d9d'/%3E%3C/svg%3E">
 <meta name="description" content="רשת עצבית אמיתית שלומדת בתוך הדפדפן לקפוץ מעל מכשולים. בהתחלה היא גרועה לגמרי, ואחרי כל סיבוב היא משתפרת קצת.">
 <style>
   *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
@@ -122,6 +123,63 @@
     #brain{height:120px}
     #chart{height:96px}
   }
+  /* ---------- duel modes ---------- */
+  .modescard{padding-bottom:12px}
+  .modes{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:8px 14px 0}
+  .modes button{padding:12px 8px;font-size:13px}
+  .modes button.on{background:linear-gradient(180deg, rgba(63,240,214,.28), rgba(63,240,214,.12));border-color:rgba(63,240,214,.6);color:#d8fffa}
+  .hint{margin:8px 14px 0;font-size:11.8px;line-height:1.5;color:var(--dim)}
+  .netcard{padding-bottom:12px}
+  .netrow{display:flex;gap:8px;padding:10px 14px 0}
+  .netrow input{flex:1 1 auto;min-width:0;font-family:inherit;font-size:13.5px;color:var(--text);
+    padding:11px 12px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.05)}
+  .netrow input::placeholder{color:#6d7699}
+  .netrow button{flex:0 0 auto;white-space:nowrap}
+  .netlist{display:flex;flex-direction:column;gap:6px;padding:10px 14px 0;max-height:260px;overflow:auto}
+  .netitem{display:flex;align-items:center;gap:8px;padding:8px 10px;border-radius:12px;
+    border:1px solid var(--line);background:rgba(255,255,255,.03)}
+  .netitem .nm{font-weight:700;font-size:13px;color:#e6edff;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .netitem .meta{font-size:11.5px;color:var(--dim);flex:1 1 auto;white-space:nowrap}
+  .netitem button{padding:7px 9px;font-size:11.5px;border-radius:10px}
+  .netempty{font-size:12px;color:var(--dim);padding:6px 0}
+  .duelhud{position:absolute;inset:0;pointer-events:none;display:none}
+  body.duel .duelhud{display:block}
+  body.duel .hud{display:none}
+  .lane-head{position:absolute;inset-inline-start:10px;display:flex;align-items:center;gap:7px;
+    padding:5px 10px;border-radius:11px;background:rgba(6,9,20,.72);border:1px solid var(--line);
+    font-size:11.5px;color:var(--dim);max-width:calc(100% - 20px)}
+  .lane-head b{font-size:13px;color:var(--text);font-variant-numeric:tabular-nums}
+  .lane-head.lead{border-color:rgba(63,240,214,.55);color:#cffff7}
+  .lane-head.lead b{color:var(--cyan)}
+  #lane0Head{top:8px}
+  #lane1Head{top:calc(40% + 6px)}
+  .touchpad{position:absolute;left:0;right:0;bottom:0;height:20%;display:none;gap:8px;padding:6px;pointer-events:none;
+    background:linear-gradient(180deg, rgba(5,7,15,0), rgba(5,7,15,.85) 40%)}
+  body.duel .touchpad{display:flex;align-items:flex-end}
+  .cdown{position:absolute;inset:0;display:none;place-items:center;pointer-events:none;text-align:center}
+  body.duel .cdown.show{display:grid}
+  .cdown .cdbox{padding:16px 24px;border-radius:18px;background:rgba(6,9,20,.86);
+    border:1px solid var(--line2);box-shadow:0 16px 40px rgba(0,0,0,.5);backdrop-filter:blur(6px)}
+  .cdown b{display:block;font-size:clamp(34px,9vw,54px);font-weight:800;color:#e9eefc;
+    text-shadow:0 0 26px rgba(63,240,214,.55);line-height:1.05}
+  .cdown span{display:block;margin-top:6px;font-size:12px;color:#cfd8f5;opacity:.92;max-width:15em}
+  body.counting .duelhud{opacity:.25}
+  .touchpad button{pointer-events:auto;flex:1 1 0;padding:13px 6px;font-size:14px;border-radius:13px;
+    background:rgba(8,12,26,.72);border:1px solid var(--line2);backdrop-filter:blur(6px)}
+  .touchpad button:active{background:rgba(63,240,214,.25)}
+  .result{position:absolute;inset:0;display:none;place-items:center;background:rgba(4,6,14,.72);backdrop-filter:blur(3px)}
+  .result.show{display:grid}
+  .resultcard{width:min(86%,340px);padding:16px;border-radius:18px;text-align:center;
+    background:linear-gradient(180deg, rgba(18,24,46,.98), rgba(10,14,28,.98));border:1px solid var(--line2);
+    box-shadow:0 18px 50px rgba(0,0,0,.55)}
+  .rtitle{font-size:19px;font-weight:800;margin-bottom:6px}
+  .rscore{font-size:15px;color:var(--cyan);font-variant-numeric:tabular-nums;margin-bottom:4px}
+  .rsub{font-size:11.8px;color:var(--dim);line-height:1.5;margin-bottom:12px}
+  .rbtns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .lane-head .coin{color:var(--amber);font-variant-numeric:tabular-nums}
+  .soundbtn{display:flex;align-items:center;gap:6px}
+  .statsline{margin:8px 14px 0;font-size:11.8px;color:var(--dim);line-height:1.6}
+  .statsline b{color:var(--cyan);font-variant-numeric:tabular-nums}
 </style>
 </head>
 <body>
@@ -133,6 +191,7 @@
       <p class="sub">רשת עצבית אמיתית שלומדת לבדה, כאן בדפדפן שלך, לקפוץ מעל מכשולים. בהתחלה היא נופלת מיד — ואז משתפרת.</p>
     </div>
     <div class="badge"><span class="dot" id="liveDot"></span><span id="liveTxt">המוח חי</span></div>
+    <button id="btnSound" class="soundbtn" type="button" aria-label="קול">🔊</button>
   </header>
 
   <main>
@@ -148,9 +207,50 @@
         </div>
       </div>
       <div class="toast" id="toast"></div>
+      <div class="duelhud">
+        <div class="lane-head" id="lane0Head"><span id="lane0Name">אתה</span> <b id="lane0Dist">0 מ׳</b><span class="coin" id="lane0Coin">◉ 0</span></div>
+        <div class="lane-head" id="lane1Head"><span id="lane1Name">המוח</span> <b id="lane1Dist">0 מ׳</b><span class="coin" id="lane1Coin">◉ 0</span></div>
+      </div>
+      <div class="cdown" id="cdown"><div class="cdbox"><b id="cdNum">3</b><span id="cdHint"></span></div></div>
+      <div class="touchpad" id="touchpad">
+        <button id="btnJump" type="button">קפיצה ⤒</button>
+        <button id="btnDuck" type="button">התכופפות ⤓</button>
+      </div>
+      <div class="result" id="duelResult">
+        <div class="resultcard">
+          <div class="rtitle" id="resTitle"></div>
+          <div class="rscore" id="resScore"></div>
+          <div class="rsub" id="resSub"></div>
+          <div class="rbtns">
+            <button id="btnAgain" class="primary" type="button">עוד סיבוב</button>
+            <button id="btnBackTrain" type="button">חזרה לאימון</button>
+          </div>
+        </div>
+      </div>
     </section>
 
     <div class="panel">
+      <section class="card modescard">
+        <h2>דו קרב</h2>
+        <div class="modes">
+          <button id="btnDuelMe" class="primary" type="button">אתה נגד המוח שלך</button>
+          <button id="btnNet" type="button">מוחות של אחרים</button>
+          <button id="btnWatch" type="button">קרב מוחות (צפייה)</button>
+        </div>
+        <p class="hint" id="modeHint">רווח או טאפ על המסך = קפיצה, חץ למטה או כפתור = התכופפות. מי שמגיע רחוק יותר מנצח. אם שניכם שרדתם את כל המסלול, מי שאסף יותר מטבעות מנצח.</p>
+        <p class="statsline" id="duelStats"></p>
+      </section>
+
+      <section class="card netcard" id="netCard" hidden>
+        <h2>מוחות של אחרים</h2>
+        <div class="netrow">
+          <input id="netName" maxlength="16" placeholder="השם שלך בטבלה" aria-label="השם שלך בטבלה">
+          <button id="btnUpload" type="button">שלח את המוח שלי</button>
+        </div>
+        <div class="hint" id="netStatus">כאן עולים המוחות של מי ששיחק. השם שתבחר יופיע לכולם.</div>
+        <div class="netlist" id="netList"></div>
+      </section>
+
       <section class="card controls">
         <div class="speed-head">
           <span>מהירות אימון</span><b id="spdVal">×2</b>
@@ -185,7 +285,8 @@
     <summary>איך זה עובד? (ואיך אני יודע שזה לא מזויף)</summary>
     <p><b>אין כאן שום תסריט.</b> יש רשת עצבית קטנה שיושבת בתוך הדף: 11 חיישנים נכנסים, 16 נוירונים בשכבה נסתרת, ו־2 יציאות — "לקפוץ" ו"להתכופף". כל חיבור בין נוירונים הוא מספר (משקל), ובהתחלה כל המשקלים אקראיים לגמרי, ולכן המוח הראשון קופץ בזמן הלא נכון ומת כמעט מיד.</p>
     <p>הלמידה היא <b>אבולוציה אמיתית</b>: יש אוכלוסייה של 16 מוחות שונים. כל מוח משחק סיבוב שלם על אותו מסלול, ומקבל ציון לפי המרחק שהגיע אליו. בסוף כל דור שלושת הטובים שורדים כמו שהם, והשאר נוצרים מהם עם שינויים קטנים אקראיים במשקלים (מוטציות) וערבובים ביניהם. ככה הדור הבא נוטה להיות טוב יותר — לא כי מישהו כתב לו מה לעשות, אלא כי מה שעבד שרד.</p>
-    <p>כל החישוב קורה במכשיר שלך, בזמן אמת. אין שרת ואין תשובות מוכנות מראש. ככל שהמוח משתפר, העולם נהיה מהיר יותר, כדי שימשיך להיות לו משהו ללמוד.</p>
+    <p>כל האימון קורה במכשיר שלך, בזמן אמת. אין תשובות מוכנות מראש. ככל שהמוח משתפר, העולם נהיה מהיר יותר, כדי שימשיך להיות לו משהו ללמוד.</p>
+    <p><b>דו קרב.</b> באותו מסלול בדיוק רצים שני מתחרים, כל אחד בחצי מסך משלו. באחד אתה, בשני מוח שאומן. מי שמגיע רחוק יותר מנצח. אם בחרת "מוחות של אחרים", המוח שלך נשלח לרשת ציבורית קטנה (Firebase חינמי) יחד עם השם שתבחר, ומשם אפשר לשחק נגד מוחות שאימנו אנשים אחרים. השם שלך גלוי לכולם שם.</p>
   </details>
 
   <div class="foot">הכול רץ מקומית בדפדפן · ההתקדמות נשמרת במכשיר הזה</div>
@@ -548,6 +649,7 @@ var CORE = (function () {
     speedMul: 3,
     paused: false,
     mode: 'train',          // 'train' | 'test'
+    view: 'train',          // 'train' | 'duel'
     level: 1,
     speed: cfg.baseSpeed,
     courses: [],
@@ -688,13 +790,17 @@ var CORE = (function () {
     if (!lastT) lastT = now;
     var dtReal = Math.min(0.06, (now - lastT) / 1000);
     lastT = now;
-    if (!state.paused && state.runner) {
+    if (!state.paused && state.runner && state.view !== 'duel') {
       var simSeconds = dtReal * state.speedMul;
       var steps = Math.min(1200, Math.round(simSeconds / DT));
       stepSim(steps);
     }
+    if (state.view === 'duel' && DUEL && !state.paused) {
+      stepDuel(dtReal);
+      updateDuelHeads();
+    }
     if (state.flash > 0) state.flash = Math.max(0, state.flash - dtReal * 2.2);
-    render(dtReal);
+    if (state.view === 'duel' && DUEL) drawDuel(); else render(dtReal);
     if (now - accT > 70) { accT = now; drawBrain(); }
     updateHud();
     requestAnimationFrame(frame);
@@ -774,20 +880,36 @@ var CORE = (function () {
       updateHud();
     });
     el('btnSkip').addEventListener('click', function () {
+      if (state.view === 'duel') exitDuel();
       if (state.mode === 'test') { startAttempt(); }
       skipGeneration();
     });
-    el('btnTest').addEventListener('click', function () { startTest(); });
+    el('btnTest').addEventListener('click', function () {
+      if (state.view === 'duel') exitDuel();
+      startTest();
+    });
     document.addEventListener('keydown', function (e) {
-      if (e.code === 'Space' || e.key === ' ') {
-        var tag = (e.target && e.target.tagName) || '';
-        if (tag === 'INPUT' || tag === 'BUTTON' || tag === 'TEXTAREA') return;
+      var tag = (e.target && e.target.tagName) || '';
+      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+      var k = e.key || '';
+      if (state.view === 'duel') {
+        if (k === ' ' || k === 'ArrowUp' || k === 'w' || k === 'W' || e.code === 'Space') { e.preventDefault(); jumpNow(); return; }
+        if (k === 'ArrowDown' || k === 's' || k === 'S') { e.preventDefault(); input.duck = true; return; }
+        if (k === 'Escape') { e.preventDefault(); exitDuel(); return; }
+      }
+      if (e.code === 'Space' || k === ' ') {
+        if (tag === 'BUTTON') return;
         e.preventDefault();
         state.paused = !state.paused;
         updateHud();
       }
     });
+    document.addEventListener('keyup', function (e) {
+      var k = e.key || '';
+      if (k === 'ArrowDown' || k === 's' || k === 'S') input.duck = false;
+    });
     el('btnReset').addEventListener('click', function () {
+      if (state.view === 'duel') exitDuel();
       var ok = window.confirm('לאפס את המוח ולהתחיל מאפס? כל ההתקדמות במכשיר הזה תימחק.');
       if (!ok) return;
       try { localStorage.removeItem(STORE_KEY); } catch (e) {}
@@ -1176,12 +1298,713 @@ var CORE = (function () {
     ctx.textAlign = 'left';
   }
 
+  /* ================= duels: you vs the brain, other people's brains, brain vs brain ================= */
+  var NET_BASE = 'https://car-race-bb591-default-rtdb.firebaseio.com/moach-hai';
+  var NET = { pid: null, busy: false };
+  var DUEL = null;
+  var LAST_MATCH = null;
+  var input = { jumpAt: -1, duck: false };
+
+  /* ---- sound (tiny synth, no files) ---- */
+  var SFX = { on: true, ctx: null };
+  function sfxLoad() { try { SFX.on = localStorage.getItem('moach-sfx') !== '0'; } catch (e) {} }
+  function sfxSave() { try { localStorage.setItem('moach-sfx', SFX.on ? '1' : '0'); } catch (e) {} }
+  function sfxInit() {
+    if (SFX.ctx) { if (SFX.ctx.state === 'suspended') SFX.ctx.resume(); return; }
+    try { SFX.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { SFX.ctx = null; }
+  }
+  function tone(f0, f1, dur, type, vol) {
+    if (!SFX.on || !SFX.ctx) return;
+    try {
+      var c = SFX.ctx, t = c.currentTime;
+      var o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'square';
+      o.frequency.setValueAtTime(f0, t);
+      if (f1 && f1 !== f0) o.frequency.exponentialRampToValueAtTime(Math.max(30, f1), t + dur);
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(vol || 0.1, t + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g);
+      g.connect(c.destination);
+      o.start(t);
+      o.stop(t + dur + 0.02);
+    } catch (e) {}
+  }
+  function sfxJump() { tone(400, 780, 0.11, 'square', 0.07); }
+  function sfxCoin() { tone(900, 1350, 0.08, 'triangle', 0.08); }
+  function sfxDie() { tone(300, 70, 0.32, 'sawtooth', 0.09); }
+  function sfxTick() { tone(640, 640, 0.06, 'square', 0.05); }
+  function sfxWin() {
+    tone(523, 523, 0.1, 'triangle', 0.09);
+    setTimeout(function () { tone(659, 659, 0.1, 'triangle', 0.09); }, 110);
+    setTimeout(function () { tone(880, 880, 0.2, 'triangle', 0.1); }, 220);
+  }
+  function sfxLose() {
+    tone(330, 220, 0.16, 'sine', 0.09);
+    setTimeout(function () { tone(220, 140, 0.3, 'sine', 0.09); }, 150);
+  }
+  function sfxToggle() {
+    SFX.on = !SFX.on;
+    sfxSave();
+    if (SFX.on) { sfxInit(); sfxTick(); }
+    paintSound();
+  }
+  function paintSound() {
+    var b = el('btnSound');
+    if (b) { b.textContent = SFX.on ? '🔊' : '🔇'; b.style.opacity = SFX.on ? '1' : '.55'; }
+  }
+
+  /* ---- lane geometry: the same canvas split into two half-height worlds ---- */
+  function laneSetup() {
+    var pad = Math.round(cfg.worldH * 0.20);
+    var half = (cfg.worldH - pad) / 2;
+    var sc = half / 240;
+    var d = {};
+    for (var k in cfg) d[k] = cfg[k];
+    d.worldW = Math.round(cfg.worldW / sc);
+    d.worldH = 240;
+    d.groundY = 187;
+    d.playerScreenX = 190;
+    return { cfg: d, scale: sc, half: half, pad: pad };
+  }
+
+  /* ---- the human runner: same physics, the "brain" is the player's thumbs ---- */
+  function HumanRunner(course, speed, c) { CORE.Runner.call(this, course, speed, c); }
+  HumanRunner.prototype = Object.create(CORE.Runner.prototype);
+  HumanRunner.prototype.constructor = HumanRunner;
+  HumanRunner.prototype.decide = function () {
+    var c = this.cfg;
+    this.readSensors();
+    if (this.cool > 0) this.cool -= 1 / c.decisionHz;
+    var wantJump = input.jumpAt > 0 && (performance.now() - input.jumpAt) < 220;
+    this.out[0] = wantJump ? 1 : 0;
+    this.out[1] = input.duck ? 1 : 0;
+    if (wantJump && this.onGround && this.cool <= 0) {
+      this.vy = c.jumpV;
+      this.onGround = false;
+      this.cool = c.jumpCooldown;
+      input.jumpAt = -1;
+    }
+    this.ducking = !!input.duck;
+  };
+
+  function jumpNow() {
+    if (state.view !== 'duel') return;
+    input.jumpAt = performance.now();
+    sfxInit();
+    sfxJump();
+  }
+
+  /* ---- coins along the course: reward for jumping and ducking ---- */
+  function makeCoins(course, c) {
+    var coins = [];
+    for (var i = 0; i < course.length; i++) {
+      var o = course[i];
+      var prev = i > 0 ? course[i - 1] : null;
+      var gapStart = prev ? prev.x + prev.w : 0;
+      if (o.x - gapStart > 300) {
+        coins.push({ x: (gapStart + o.x) / 2, y: c.groundY - 95, tol: 42, taken: false });
+      }
+      if (o.type === 1) {
+        coins.push({ x: o.x + o.w / 2, y: c.groundY - 8, tol: 13, taken: false });
+      }
+    }
+    return coins;
+  }
+
+  /* ---- duel lifecycle ---- */
+  function startDuel(opt) {
+    opt = opt || {};
+    var lc = laneSetup();
+    var speed = Math.min(state.speed, 520);
+    var seed = (Math.random() * 1e9) | 0;
+    var course = CORE.makeCourse(seed, speed, state.level, lc.cfg);
+    var watch = opt.kind === 'watch';
+    var mine = state.ev.champion;
+    var lane0, lane1;
+    if (watch) {
+      lane0 = { name: 'המוח שלך', sub: 'דור ' + state.ev.generation, human: false, genome: mine,
+                runner: new CORE.Runner(course, speed, lc.cfg), alt: false };
+    } else {
+      lane0 = { name: 'אתה', sub: '', human: true, genome: null,
+                runner: new HumanRunner(course, speed, lc.cfg), alt: false };
+    }
+    lane1 = { name: opt.oppName || 'המוח שלך', sub: opt.oppSub || '', human: false,
+              genome: opt.oppGenome || mine, runner: new CORE.Runner(course, speed, lc.cfg), alt: true };
+    var lanes = [lane0, lane1];
+    for (var i = 0; i < lanes.length; i++) {
+      lanes[i].runner.limit = speed * 45;
+      lanes[i].coins = makeCoins(course, lc.cfg);
+      lanes[i].coinCount = 0;
+      lanes[i].coinIdx = 0;
+      lanes[i].fx = [];
+      lanes[i].shake = 0;
+      lanes[i].wasAir = false;
+      lanes[i].deathPlayed = false;
+    }
+    DUEL = { lanes: lanes, cfg: lc.cfg, scale: lc.scale, half: lc.half, pad: lc.pad,
+             speed: speed, course: course, t: 0, countdown: 2.6, over: false, watch: watch, lastN: 9 };
+    LAST_MATCH = { kind: watch ? 'watch' : 'you', oppGenome: lane1.genome, oppName: lane1.name, oppSub: lane1.sub };
+    input.jumpAt = -1;
+    input.duck = false;
+    state.view = 'duel';
+    document.body.classList.add('duel');
+    el('duelResult').classList.remove('show');
+    el('netCard').hidden = true;
+    var aiLane = watch ? lane0 : lane1;
+    state.runner = aiLane.runner;
+    state.genome = aiLane.genome;
+    hudCache = {};
+    updateDuelHeads();
+    hideToast();
+    cdShow(watch ? 'קרב מוחות' : 'אתה נגד המוח', watch ? 'שני המוחות על אותו מסלול' : 'טאפ או רווח = קפיצה · כפתור = התכופפות');
+    sfxInit();
+    try { window.scrollTo({ top: 0, behavior: 'smooth' }); } catch (e) {}
+  }
+
+  function cdShow(title, hint) {
+    var box = el('cdown');
+    setText('cdNum', title);
+    setText('cdHint', hint || '');
+    if (box) box.classList.add('show');
+    document.body.classList.add('counting');
+  }
+  function cdHide() {
+    var box = el('cdown');
+    if (box) box.classList.remove('show');
+    document.body.classList.remove('counting');
+  }
+  function hideToast() {
+    var t = el('toast');
+    if (toastTimer) { clearTimeout(toastTimer); toastTimer = null; }
+    if (t) t.classList.remove('show');
+  }
+
+  function exitDuel() {
+    DUEL = null;
+    cdHide();
+    state.view = 'train';
+    document.body.classList.remove('duel');
+    el('duelResult').classList.remove('show');
+    input.duck = false;
+    input.jumpAt = -1;
+    hudCache = {};
+    startAttempt();
+    drawBrain();
+  }
+
+  function distOf(r) { return CORE.metersOf(r.x); }
+
+  function stepDuel(dtReal) {
+    if (!DUEL || DUEL.over) return;
+    if (DUEL.countdown > 0) {
+      DUEL.countdown -= dtReal;
+      var n = Math.ceil(DUEL.countdown - 0.6);
+      if (n !== DUEL.lastN) { DUEL.lastN = n; sfxTick(); }
+      setText('cdNum', n > 0 ? String(n) : 'צא!');
+      if (DUEL.countdown <= 0) cdHide();
+      return;
+    }
+    DUEL.t += dtReal;
+    var steps = Math.min(10, Math.max(1, Math.round(dtReal / DT)));
+    var L = DUEL.lanes, c = DUEL.cfg;
+    for (var i = 0; i < L.length; i++) {
+      var lane = L[i], r = lane.runner;
+      for (var s = 0; s < steps; s++) {
+        if (!r.dead && !r.done) r.step(DT, lane.genome);
+        // coins
+        var cs = lane.coins, ci = lane.coinIdx;
+        while (ci < cs.length && cs[ci].x < r.x - 60) ci++;
+        lane.coinIdx = ci;
+        for (var k = ci; k < cs.length; k++) {
+          var co = cs[k];
+          if (co.x > r.x + 80) break;
+          if (co.taken) continue;
+          var dx = co.x - (r.x + c.playerW / 2);
+          var cy = c.groundY - r.y - r.height() / 2;
+          if (Math.abs(dx) < 30 && Math.abs(co.y - cy) < co.tol) {
+            co.taken = true;
+            lane.coinCount++;
+            lane.fx.push({ x: co.x, y: co.y, life: 0.45, max: 0.45 });
+            if (lane.human) sfxCoin();
+          }
+        }
+      }
+      // landing dust / death shake
+      if (!r.onGround) lane.wasAir = true;
+      else if (lane.wasAir) {
+        lane.wasAir = false;
+        lane.fx.push({ x: r.x + c.playerW / 2, y: c.groundY, life: 0.32, max: 0.32 });
+      }
+      if (r.dead && !lane.deathPlayed) {
+        lane.deathPlayed = true;
+        lane.shake = 1;
+        if (lane.human) sfxDie(); else sfxDie();
+      }
+      if (lane.shake > 0) lane.shake = Math.max(0, lane.shake - dtReal * 2.4);
+      for (var f = lane.fx.length - 1; f >= 0; f--) {
+        lane.fx[f].life -= dtReal;
+        if (lane.fx[f].life <= 0) lane.fx.splice(f, 1);
+      }
+    }
+    var a = L[0].runner, b = L[1].runner;
+    var aOver = a.dead || a.done, bOver = b.dead || b.done;
+    var done = false;
+    if (aOver && bOver) done = true;
+    else if (aOver && distOf(b) > distOf(a)) done = true;
+    else if (bOver && distOf(a) > distOf(b)) done = true;
+    if (DUEL.t > 50) done = true;
+    if (done) finishDuel();
+  }
+
+  function duelRecord(won) {
+    var s = { w: 0, l: 0 };
+    try { s = JSON.parse(localStorage.getItem('moach-duel') || '{"w":0,"l":0}'); } catch (e) {}
+    if (won === true) s.w++; else if (won === false) s.l++;
+    try { localStorage.setItem('moach-duel', JSON.stringify(s)); } catch (e) {}
+    return s;
+  }
+  function duelScore() {
+    var s = { w: 0, l: 0 };
+    try { s = JSON.parse(localStorage.getItem('moach-duel') || '{"w":0,"l":0}'); } catch (e) {}
+    return s;
+  }
+  function myBest() { try { return Number(localStorage.getItem('moach-best-duel') || 0); } catch (e) { return 0; } }
+  function myCoins() { try { return Number(localStorage.getItem('moach-coins') || 0); } catch (e) { return 0; } }
+  function addCoins(n) { try { localStorage.setItem('moach-coins', String(myCoins() + n)); } catch (e) {} }
+  function saveBest(m) { try { if (m > myBest()) localStorage.setItem('moach-best-duel', String(m)); } catch (e) {} }
+
+  function updateStats() {
+    var s = duelScore(), n = el('duelStats');
+    if (!n) return;
+    n.textContent = 'השיא שלך: ' + Math.round(myBest()) + ' מ׳ · ניצחונות: ' + s.w + ' מתוך ' + (s.w + s.l) + ' · מטבעות: ' + myCoins();
+  }
+
+  function finishDuel() {
+    DUEL.over = true;
+    var L = DUEL.lanes;
+    var d0 = distOf(L[0].runner), d1 = distOf(L[1].runner);
+    var c0 = L[0].coinCount, c1 = L[1].coinCount;
+    var winner;
+    var byCoins = false;
+    if (Math.abs(d0 - d1) >= 0.2) winner = d0 > d1 ? 0 : 1;
+    else if (c0 !== c1) { winner = c0 > c1 ? 0 : 1; byCoins = true; }
+    else winner = -1;
+
+    if (!DUEL.watch) {
+      duelRecord(winner === 0 ? true : (winner === 1 ? false : null));
+      saveBest(d0);
+      addCoins(c0);
+      updateStats();
+    }
+    var title;
+    if (DUEL.watch) {
+      title = winner === 0 ? 'המוח שלך ניצח 🎉' : (winner === 1 ? 'המוח של ' + L[1].name + ' ניצח' : 'תקו');
+    } else {
+      title = winner === 0 ? 'ניצחת! 🎉' : (winner === 1 ? 'המוח ניצח 💀' : 'תיקו');
+    }
+    var close = Math.abs(d0 - d1) < 5;
+    var fmt = function (v) { return close ? v.toFixed(1) : String(Math.round(v)); };
+    var brainLine = 'המוח שלך: דור ' + state.ev.generation + ' · שיא ' + Math.round(CORE.metersOf(state.ev.bestEver)) + ' מ׳';
+    el('resTitle').textContent = title;
+    el('resScore').textContent = fmt(d0) + ' מ׳ מול ' + fmt(d1) + ' מ׳ · מטבעות ' + c0 + ' מול ' + c1;
+    el('resSub').textContent = (byCoins ? 'שוויון במרחק, המטבעות הכריעו. ' : '') + brainLine;
+    el('duelResult').classList.add('show');
+    if (!DUEL.watch) { if (winner === 0) sfxWin(); else sfxLose(); }
+    updateDuelHeads();
+  }
+
+  function updateDuelHeads() {
+    if (!DUEL) return;
+    var L = DUEL.lanes;
+    var d0 = distOf(L[0].runner), d1 = distOf(L[1].runner);
+    var lead = Math.abs(d0 - d1) < 0.2 ? (L[0].coinCount === L[1].coinCount ? -1 : (L[0].coinCount > L[1].coinCount ? 0 : 1)) : (d0 > d1 ? 0 : 1);
+    setText('lane0Name', L[0].name + (L[0].sub ? ' · ' + L[0].sub : ''));
+    setText('lane1Name', L[1].name + (L[1].sub ? ' · ' + L[1].sub : ''));
+    setText('lane0Dist', Math.round(d0) + ' מ׳');
+    setText('lane1Dist', Math.round(d1) + ' מ׳');
+    setText('lane0Coin', '◉ ' + L[0].coinCount);
+    setText('lane1Coin', '◉ ' + L[1].coinCount);
+    var h0 = el('lane0Head'), h1 = el('lane1Head');
+    if (h0) h0.className = 'lane-head' + (lead === 0 ? ' lead' : '');
+    if (h1) h1.className = 'lane-head' + (lead === 1 ? ' lead' : '');
+  }
+
+  /* ---- duel drawing ---- */
+  function drawObstacles(ctx, course, camX, W) {
+    for (var i = 0; i < course.length; i++) {
+      var o = course[i];
+      var sx = o.x - camX;
+      if (sx > W + 40) break;
+      if (sx + o.w < -40) continue;
+      if (o.type === 0) {
+        var grd = ctx.createLinearGradient(0, o.y, 0, o.y + o.h);
+        grd.addColorStop(0, '#ff7a3d');
+        grd.addColorStop(1, '#ff2d6f');
+        ctx.fillStyle = grd;
+        ctx.shadowColor = 'rgba(255,77,157,.7)';
+        ctx.shadowBlur = 14;
+        roundRect(ctx, sx, o.y, o.w, o.h, 6);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = 'rgba(255,255,255,.26)';
+        roundRect(ctx, sx + 4, o.y + 5, o.w - 8, 4, 2);
+        ctx.fill();
+      } else {
+        ctx.fillStyle = 'rgba(139,107,255,.22)';
+        ctx.shadowColor = 'rgba(139,107,255,.65)';
+        ctx.shadowBlur = 16;
+        roundRect(ctx, sx, o.y, o.w, o.h, 8);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.strokeStyle = 'rgba(180,150,255,.9)';
+        ctx.lineWidth = 2;
+        roundRect(ctx, sx, o.y, o.w, o.h, 8);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(139,107,255,.35)';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(sx + 10, 0); ctx.lineTo(sx + 10, o.y);
+        ctx.moveTo(sx + o.w - 10, 0); ctx.lineTo(sx + o.w - 10, o.y);
+        ctx.stroke();
+      }
+    }
+  }
+
+  function drawCoins(ctx, lane, camX, W, t) {
+    var cs = lane.coins;
+    for (var i = lane.coinIdx; i < cs.length; i++) {
+      var co = cs[i];
+      var sx = co.x - camX;
+      if (sx > W + 30) break;
+      if (co.taken || sx < -30) continue;
+      var bob = Math.sin(t * 3.4 + co.x * 0.01) * 2;
+      var wob = Math.abs(Math.cos(t * 2.6 + co.x * 0.02));
+      ctx.save();
+      ctx.translate(sx, co.y + bob);
+      ctx.scale(0.3 + 0.7 * wob, 1);
+      var cg = ctx.createRadialGradient(-3, -3, 1, 0, 0, 12);
+      cg.addColorStop(0, '#fff6d0');
+      cg.addColorStop(0.5, '#ffc24b');
+      cg.addColorStop(1, '#b87c00');
+      ctx.fillStyle = cg;
+      ctx.shadowColor = 'rgba(255,194,75,.65)';
+      ctx.shadowBlur = 10;
+      ctx.beginPath(); ctx.arc(0, 0, 10.5, 0, 6.2832); ctx.fill();
+      ctx.shadowBlur = 0;
+      ctx.restore();
+    }
+  }
+
+  function drawFx(ctx, lane, camX) {
+    for (var i = 0; i < lane.fx.length; i++) {
+      var f = lane.fx[i];
+      var k = 1 - f.life / f.max;
+      var sx = f.x - camX;
+      ctx.strokeStyle = 'rgba(255,214,120,' + (0.55 * (1 - k)).toFixed(2) + ')';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(sx, f.y, 6 + k * 26, 0, 6.2832); ctx.stroke();
+    }
+  }
+
+  function drawRunnerShape(ctx, r, camX, gy, alt) {
+    var c = DUEL.cfg;
+    var w = c.playerW, h = r.height();
+    var px = r.x - camX, pyTop = gy - r.y - h;
+    var cx = px + w / 2, cy = pyTop + h / 2;
+    // trail
+    if (!r.dead) {
+      for (var k = 1; k <= 3; k++) {
+        ctx.fillStyle = (alt ? 'rgba(255,77,157,' : 'rgba(63,240,214,') + (0.16 / k).toFixed(3) + ')';
+        roundRect(ctx, px - k * 7, pyTop, w, h, 12);
+        ctx.fill();
+      }
+    }
+    var aura = ctx.createRadialGradient(cx, cy, 2, cx, cy, 42);
+    aura.addColorStop(0, alt ? 'rgba(255,77,157,.32)' : 'rgba(63,240,214,.32)');
+    aura.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = aura;
+    ctx.beginPath(); ctx.arc(cx, cy, 42, 0, 6.2832); ctx.fill();
+    var g = ctx.createLinearGradient(px, pyTop, px + w, pyTop + h);
+    if (r.dead) { g.addColorStop(0, '#ff5c7a'); g.addColorStop(1, '#8a1030'); }
+    else if (alt) { g.addColorStop(0, '#ffb3da'); g.addColorStop(0.55, '#ff4d9d'); g.addColorStop(1, '#8b6bff'); }
+    else { g.addColorStop(0, '#7cf5e6'); g.addColorStop(0.55, '#3ff0d6'); g.addColorStop(1, '#8b6bff'); }
+    ctx.fillStyle = g;
+    ctx.shadowColor = r.dead ? 'rgba(255,60,100,.8)' : (alt ? 'rgba(255,77,157,.8)' : 'rgba(63,240,214,.8)');
+    ctx.shadowBlur = 18;
+    roundRect(ctx, px, pyTop, w, h, r.ducking ? 11 : 13);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+    var eyeY = pyTop + h * 0.34;
+    ctx.fillStyle = 'rgba(8,14,28,.92)';
+    ctx.beginPath(); ctx.arc(px + w * 0.66, eyeY, 4, 0, 6.2832); ctx.fill();
+    ctx.beginPath(); ctx.arc(px + w * 0.34, eyeY, 3.2, 0, 6.2832); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.95)';
+    ctx.beginPath(); ctx.arc(px + w * 0.68, eyeY - 1.3, 1.4, 0, 6.2832); ctx.fill();
+  }
+
+  function drawLane(ctx, lane, t) {
+    var c = DUEL.cfg, W = c.worldW, H = c.worldH, gy = c.groundY;
+    var r = lane.runner;
+    var camX = r.x - c.playerScreenX;
+    var sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#070a18');
+    sky.addColorStop(0.62, '#0b1130');
+    sky.addColorStop(1, '#141034');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    var glow = ctx.createRadialGradient(W * 0.72, gy - 30, 4, W * 0.72, gy - 30, 220);
+    glow.addColorStop(0, lane.alt ? 'rgba(255,77,157,.10)' : 'rgba(63,240,214,.10)');
+    glow.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, W, H);
+
+    // speed lines
+    if (DUEL.speed > 380) {
+      ctx.strokeStyle = 'rgba(160,200,255,.10)';
+      ctx.lineWidth = 1.5;
+      for (var sl = 0; sl < 6; sl++) {
+        var ly = 30 + ((sl * 37 + (camX * 0.6) % 200) % (gy - 40));
+        var lx = (W - ((camX * 1.4 + sl * 137) % (W + 160)));
+        ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx + 60, ly); ctx.stroke();
+      }
+    }
+
+    var gg = ctx.createLinearGradient(0, gy, 0, H);
+    gg.addColorStop(0, '#0a0f24');
+    gg.addColorStop(1, '#05070f');
+    ctx.fillStyle = gg;
+    ctx.fillRect(0, gy, W, H - gy);
+
+    ctx.strokeStyle = lane.alt ? 'rgba(255,77,157,.8)' : 'rgba(63,240,214,.8)';
+    ctx.lineWidth = 2.2;
+    ctx.shadowColor = ctx.strokeStyle;
+    ctx.shadowBlur = 12;
+    ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    ctx.strokeStyle = 'rgba(120,200,255,.14)';
+    ctx.lineWidth = 2;
+    var dash = 46, gap = 54, off = (-camX % (dash + gap));
+    for (var dx = off - dash - gap; dx < W + dash; dx += dash + gap) {
+      ctx.beginPath(); ctx.moveTo(dx, gy + 14); ctx.lineTo(dx + dash, gy + 14); ctx.stroke();
+    }
+
+    drawObstacles(ctx, DUEL.course, camX, W);
+    drawCoins(ctx, lane, camX, W, t);
+    drawRunnerShape(ctx, r, camX, gy, lane.alt);
+    drawFx(ctx, lane, camX);
+
+    if (r.dead) {
+      ctx.fillStyle = 'rgba(255,60,110,.16)';
+      ctx.fillRect(0, 0, W, H);
+    }
+  }
+
+  function drawDuel() {
+    var ctx = gctx, W = cfg.worldW, H = cfg.worldH;
+    var half = DUEL.half, sc = DUEL.scale;
+    var t = performance.now() / 1000;
+    ctx.clearRect(0, 0, W, H);
+    ctx.fillStyle = '#05070f';
+    ctx.fillRect(0, 0, W, H);
+    for (var i = 0; i < 2; i++) {
+      var lane = DUEL.lanes[i];
+      var sh = lane.shake * 5;
+      ctx.save();
+      ctx.translate((Math.random() * 2 - 1) * sh, i * half + (Math.random() * 2 - 1) * sh);
+      ctx.scale(sc, sc);
+      drawLane(ctx, lane, t);
+      ctx.restore();
+    }
+    ctx.strokeStyle = 'rgba(120,200,255,.22)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(0, half); ctx.lineTo(W, half); ctx.stroke();
+  }
+
+  /* ---- shared brains over Firebase Realtime Database (free, no accounts of Adam's) ---- */
+  function netPid() {
+    if (NET.pid) return NET.pid;
+    var p = null;
+    try { p = localStorage.getItem('moach-pid'); } catch (e) {}
+    if (!p) {
+      p = 'p' + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 6);
+      try { localStorage.setItem('moach-pid', p); } catch (e) {}
+    }
+    NET.pid = p;
+    return p;
+  }
+  function cleanName(s) {
+    s = String(s == null ? '' : s).replace(/[\u0000-\u001f<>]/g, '').replace(/\s+/g, ' ').trim();
+    return s.slice(0, 16);
+  }
+  function netJson(url, opt) {
+    return fetch(url, opt).then(function (r) {
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return r.json();
+    });
+  }
+  function netUpload(name) {
+    var champ = state.ev.champion, w = [];
+    for (var i = 0; i < champ.length; i++) w.push(Math.round(champ[i] * 1000) / 1000);
+    var body = {
+      n: cleanName(name) || 'אנונימי',
+      b: Math.round(state.ev.bestEver),
+      g: state.ev.generation,
+      t: Date.now(),
+      w: w
+    };
+    return netJson(NET_BASE + '/brains/' + netPid() + '.json', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body)
+    }).then(function () { return body; });
+  }
+  function netList() {
+    return netJson(NET_BASE + '/brains.json').then(function (obj) {
+      var out = [], need = CORE.genomeSize(cfg);
+      if (obj && typeof obj === 'object') {
+        for (var k in obj) {
+          var rec = obj[k];
+          if (!rec || !rec.w || rec.w.length !== need) continue;
+          var g = new Float32Array(need);
+          for (var i = 0; i < need; i++) g[i] = Number(rec.w[i]) || 0;
+          out.push({ name: cleanName(rec.n) || 'אנונימי', bestPx: Number(rec.b) || 0, gen: Number(rec.g) || 1, genome: g });
+        }
+      }
+      out.sort(function (a, b) { return b.bestPx - a.bestPx; });
+      return out;
+    });
+  }
+
+  function setNetStatus(t) { var n = el('netStatus'); if (n) n.textContent = t; }
+
+  function renderNetList(list) {
+    var box = el('netList');
+    if (!box) return;
+    box.textContent = '';
+    if (!list || !list.length) {
+      var e = document.createElement('div');
+      e.className = 'netempty';
+      e.textContent = 'עוד אין מוחות של אחרים. שלח את שלך כדי לפתוח את הטבלה.';
+      box.appendChild(e);
+      return;
+    }
+    var top = list.slice(0, 20);
+    for (var i = 0; i < top.length; i++) {
+      (function (rec, rank) {
+        var row = document.createElement('div');
+        row.className = 'netitem';
+        var nm = document.createElement('div');
+        nm.className = 'nm';
+        nm.textContent = (rank + 1) + '. ' + rec.name;
+        var meta = document.createElement('div');
+        meta.className = 'meta';
+        meta.textContent = Math.round(CORE.metersOf(rec.bestPx)) + ' מ׳ · דור ' + rec.gen;
+        var b1 = document.createElement('button');
+        b1.type = 'button';
+        b1.textContent = 'שחק נגדו';
+        b1.addEventListener('click', function () {
+          startDuel({ kind: 'you', oppGenome: rec.genome, oppName: rec.name, oppSub: 'דור ' + rec.gen });
+        });
+        var b2 = document.createElement('button');
+        b2.type = 'button';
+        b2.textContent = 'צפה';
+        b2.addEventListener('click', function () {
+          startDuel({ kind: 'watch', oppGenome: rec.genome, oppName: rec.name, oppSub: 'דור ' + rec.gen });
+        });
+        row.appendChild(nm); row.appendChild(meta); row.appendChild(b1); row.appendChild(b2);
+        box.appendChild(row);
+      })(top[i], i);
+    }
+  }
+
+  function refreshNet(quiet) {
+    if (NET.busy) return;
+    NET.busy = true;
+    if (!quiet) setNetStatus('טוען מוחות מהרשת...');
+    netList().then(function (list) {
+      NET.busy = false;
+      renderNetList(list);
+      setNetStatus(list.length ? ('יש ' + list.length + ' מוחות ברשת. בחר מוח ותשחק נגדו.') : 'עוד אין מוחות של אחרים.');
+    }).catch(function () {
+      NET.busy = false;
+      renderNetList([]);
+      setNetStatus('לא הצלחתי להתחבר לרשת. אפשר לשחק נגד המוח שלך גם בלי אינטרנט.');
+    });
+  }
+
+  function openNet() {
+    el('netCard').hidden = false;
+    var nm = el('netName');
+    if (nm && !nm.value) { try { nm.value = localStorage.getItem('moach-name') || ''; } catch (e) {} }
+    refreshNet(false);
+    el('netCard').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+  }
+
+  function doUpload() {
+    var nm = el('netName');
+    var name = cleanName(nm ? nm.value : '');
+    if (!name) {
+      setNetStatus('כתוב קודם שם, הוא יופיע בטבלה לכולם.');
+      if (nm) nm.focus();
+      return;
+    }
+    try { localStorage.setItem('moach-name', name); } catch (e) {}
+    setNetStatus('שולח את המוח שלך...');
+    netUpload(name).then(function () {
+      setNetStatus('המוח שלך עלה לרשת בשם ' + name + '. עכשיו כולם יכולים לשחק נגדו.');
+      refreshNet(true);
+    }).catch(function () {
+      setNetStatus('השליחה לא עברה. בדוק שיש אינטרנט ונסה שוב.');
+    });
+  }
+
+  /* ---- wiring ---- */
+  function wireDuel() {
+    el('btnDuelMe').addEventListener('click', function () {
+      startDuel({ kind: 'you', oppGenome: state.ev.champion, oppName: 'המוח שלך', oppSub: 'דור ' + state.ev.generation });
+    });
+    el('btnNet').addEventListener('click', openNet);
+    el('btnWatch').addEventListener('click', function () {
+      el('netCard').hidden = false;
+      refreshNet(false);
+      setNetStatus('בחר מוח של מישהו אחר כדי לראות את המוח שלך נגדו.');
+    });
+    el('btnUpload').addEventListener('click', doUpload);
+    var nmIn = el('netName');
+    if (nmIn) nmIn.addEventListener('keydown', function (e) { if (e.key === 'Enter') doUpload(); });
+    el('btnSound').addEventListener('click', function (e) { e.preventDefault(); sfxToggle(); });
+    el('btnJump').addEventListener('pointerdown', function (e) { e.preventDefault(); jumpNow(); });
+    el('btnDuck').addEventListener('pointerdown', function (e) { e.preventDefault(); input.duck = true; });
+    el('btnDuck').addEventListener('pointerup', function () { input.duck = false; });
+    el('btnDuck').addEventListener('pointercancel', function () { input.duck = false; });
+    el('btnDuck').addEventListener('pointerleave', function () { input.duck = false; });
+    gameCv.addEventListener('pointerdown', function (e) {
+      if (state.view !== 'duel') return;
+      e.preventDefault();
+      jumpNow();
+    });
+    el('btnAgain').addEventListener('click', function () {
+      if (!LAST_MATCH) { exitDuel(); return; }
+      startDuel(LAST_MATCH);
+    });
+    el('btnBackTrain').addEventListener('click', exitDuel);
+    document.addEventListener('pointerdown', function () { sfxInit(); }, { once: true });
+    document.addEventListener('keydown', function () { sfxInit(); }, { once: true });
+    sfxLoad();
+    paintSound();
+    updateStats();
+  }
+
   /* ---------------- boot ---------------- */
   state.ev = new CORE.Evolver(cfg);
   var saved = load();
   var restored = false;
   if (saved) { try { restored = state.ev.restore(saved); } catch (e) { restored = false; } }
   wire();
+  wireDuel();
   layout();
   newGeneration();
   if (restored) showToast('ממשיך מהמקום שבו הפסקת: דור ' + state.ev.generation, 2200);
@@ -1210,7 +2033,25 @@ var CORE = (function () {
     pause: function (v) { state.paused = !!v; },
     setSpeed: function (v) { state.speedMul = Math.max(1, Math.min(24, v | 0)); el('speed').value = state.speedMul; },
     skip: function () { skipGeneration(); },
-    test: function () { startTest(); }
+    test: function () { startTest(); },
+    startDuel: function (o) { startDuel(o || {}); },
+    exitDuel: exitDuel,
+    duelState: function () {
+      if (!DUEL) return null;
+      return { over: DUEL.over, countdown: DUEL.countdown, t: DUEL.t, speed: DUEL.speed, watch: DUEL.watch,
+        lanes: DUEL.lanes.map(function (l) {
+          var r = l.runner, o = r.course[r.nextIdx];
+          return { name: l.name, human: !!l.human, x: r.x, m: CORE.metersOf(r.x), dead: r.dead, done: r.done,
+                   y: r.y, onGround: r.onGround, ducking: r.ducking,
+                   next: o ? { type: o.type, dx: o.x - r.x, w: o.w, h: o.h } : null };
+        }) };
+    },
+    jump: function () { jumpNow(); },
+    duck: function (v) { input.duck = !!v; },
+    netUpload: function (n) { return netUpload(n); },
+    netList: function () { return netList(); },
+    netCard: function (open) { el('netCard').hidden = !open; if (open) refreshNet(false); },
+    duelScore: function () { return duelScore(); }
   };
 })();
 </script>
