@@ -1587,7 +1587,7 @@ var CORE = (function () {
     var c0 = L[0].coinCount, c1 = L[1].coinCount;
     var winner;
     var byCoins = false;
-    if (Math.abs(d0 - d1) >= 0.2) winner = d0 > d1 ? 0 : 1;
+    if (Math.abs(d0 - d1) >= 0.05) winner = d0 > d1 ? 0 : 1;
     else if (c0 !== c1) { winner = c0 > c1 ? 0 : 1; byCoins = true; }
     else winner = -1;
 
@@ -1618,7 +1618,7 @@ var CORE = (function () {
     if (!DUEL) return;
     var L = DUEL.lanes;
     var d0 = distOf(L[0].runner), d1 = distOf(L[1].runner);
-    var lead = Math.abs(d0 - d1) < 0.2 ? (L[0].coinCount === L[1].coinCount ? -1 : (L[0].coinCount > L[1].coinCount ? 0 : 1)) : (d0 > d1 ? 0 : 1);
+    var lead = Math.abs(d0 - d1) < 0.05 ? (L[0].coinCount === L[1].coinCount ? -1 : (L[0].coinCount > L[1].coinCount ? 0 : 1)) : (d0 > d1 ? 0 : 1);
     setText('lane0Name', L[0].name + (L[0].sub ? ' · ' + L[0].sub : ''));
     setText('lane1Name', L[1].name + (L[1].sub ? ' · ' + L[1].sub : ''));
     setText('lane0Dist', Math.round(d0) + ' מ׳');
