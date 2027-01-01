@@ -1,0 +1,1209 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06070e">
+<title>מוח חי — רשת עצבית שלומדת לשחק</title>
+<meta name="description" content="רשת עצבית אמיתית שלומדת בתוך הדפדפן לקפוץ מעל מכשולים. בהתחלה היא גרועה לגמרי, ואחרי כל סיבוב היא משתפרת קצת.">
+<style>
+  *{box-sizing:border-box; -webkit-tap-highlight-color:transparent}
+  :root{
+    --bg:#06070e; --bg2:#0b0f22; --panel:rgba(16,21,40,.78); --panel2:rgba(11,15,30,.9);
+    --line:rgba(120,200,255,.16); --line2:rgba(120,200,255,.28);
+    --cyan:#3ff0d6; --pink:#ff4d9d; --amber:#ffc24b; --violet:#8b6bff;
+    --text:#e9eefc; --dim:#8d97b8;
+  }
+  html,body{margin:0;padding:0;height:100%}
+  body{
+    background:
+      radial-gradient(1100px 700px at 85% -10%, rgba(139,107,255,.20), transparent 60%),
+      radial-gradient(900px 600px at 5% 110%, rgba(63,240,214,.13), transparent 62%),
+      linear-gradient(180deg,#06070e 0%, #080a16 45%, #06070e 100%);
+    color:var(--text);
+    font-family: system-ui, -apple-system, "Segoe UI", "Noto Sans Hebrew", Arial, sans-serif;
+    font-feature-settings:"kern" 1;
+    min-height:100%;
+    overscroll-behavior:none;
+  }
+  #app{max-width:1240px;margin:0 auto;padding:14px 14px 22px;display:flex;flex-direction:column;gap:12px}
+
+  header{display:flex;align-items:center;gap:11px;flex-wrap:wrap}
+  .htxt{flex:1 1 220px;min-width:0}
+  .logo{width:38px;height:38px;border-radius:12px;flex:0 0 auto;
+    background:radial-gradient(circle at 35% 30%, rgba(63,240,214,.95), rgba(139,107,255,.55) 55%, rgba(255,77,157,.35) 100%);
+    box-shadow:0 0 24px rgba(63,240,214,.45), inset 0 0 12px rgba(255,255,255,.35);
+    position:relative;overflow:hidden}
+  .logo::after{content:"";position:absolute;inset:-40% -40% auto auto;width:70%;height:70%;border-radius:50%;
+    background:radial-gradient(circle,rgba(255,255,255,.85),transparent 65%);animation:pulse 2.6s ease-in-out infinite}
+  @keyframes pulse{0%,100%{opacity:.35;transform:scale(.9)}50%{opacity:.85;transform:scale(1.15)}}
+  h1{font-size:clamp(20px,3.4vw,28px);margin:0;letter-spacing:-.4px;font-weight:800}
+  h1 span{background:linear-gradient(90deg,var(--cyan),var(--violet) 55%,var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .sub{margin:2px 0 0;color:var(--dim);font-size:clamp(11.5px,1.7vw,13.5px);line-height:1.45}
+
+  .badge{margin-inline-start:auto;display:flex;align-items:center;gap:7px;padding:7px 12px;border-radius:999px;
+    border:1px solid var(--line);background:var(--panel);font-size:12.5px;color:var(--dim)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--cyan);box-shadow:0 0 10px var(--cyan)}
+  .dot.off{background:#5a6485;box-shadow:none}
+
+  main{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(290px,1fr);gap:12px;align-items:start}
+  @media (max-width:860px){
+    main{grid-template-columns:1fr}
+    .stage{position:sticky;top:6px;z-index:6}
+  }
+
+  .card{background:var(--panel);border:1px solid var(--line);border-radius:18px;
+    box-shadow:0 10px 40px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.04);backdrop-filter:blur(8px)}
+  .card h2{margin:0;padding:10px 14px 0;font-size:12.5px;letter-spacing:.4px;color:var(--dim);font-weight:700;text-transform:none}
+
+  .stage{position:relative;overflow:hidden;padding:0}
+  #game{display:block;width:100%;height:auto;border-radius:18px;touch-action:none}
+  .hud{position:absolute;inset:0;pointer-events:none;padding:10px;display:flex;flex-direction:column;gap:8px}
+  .hud-row{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{pointer-events:none;display:flex;align-items:baseline;gap:6px;padding:5px 10px;border-radius:11px;
+    background:rgba(6,9,20,.62);border:1px solid var(--line);backdrop-filter:blur(6px);font-size:11.5px;color:var(--dim)}
+  .chip b{font-size:14.5px;color:var(--text);font-variant-numeric:tabular-nums;font-weight:800}
+  .chip.hot b{color:var(--cyan)}
+  .chip.rec b{color:var(--amber)}
+  .chip.run b{color:var(--pink)}
+  .toast{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%) scale(.96);opacity:0;
+    padding:12px 18px;border-radius:14px;background:rgba(8,12,26,.92);border:1px solid var(--line2);
+    font-size:14px;font-weight:700;text-align:center;transition:opacity .25s, transform .25s;pointer-events:none;max-width:82%}
+  .toast.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+
+  .panel{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .controls{padding:12px 14px 14px;display:flex;flex-direction:column;gap:11px}
+  .speed-head{display:flex;justify-content:space-between;align-items:baseline;font-size:12.5px;color:var(--dim)}
+  .speed-head b{color:var(--cyan);font-size:13.5px;font-variant-numeric:tabular-nums}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:26px;background:transparent;margin:0}
+  input[type=range]::-webkit-slider-runnable-track{height:6px;border-radius:99px;
+    background:linear-gradient(90deg, rgba(63,240,214,.85), rgba(139,107,255,.85) 60%, rgba(255,77,157,.85))}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-8px;border-radius:50%;
+    background:#fff;border:3px solid #0b1020;box-shadow:0 0 14px rgba(63,240,214,.8);cursor:pointer}
+  input[type=range]::-moz-range-track{height:6px;border-radius:99px;background:linear-gradient(90deg,#3ff0d6,#8b6bff,#ff4d9d)}
+  input[type=range]::-moz-range-thumb{width:18px;height:18px;border:3px solid #0b1020;border-radius:50%;background:#fff}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  button{font-family:inherit;font-size:13.5px;font-weight:700;color:var(--text);cursor:pointer;
+    padding:11px 10px;border-radius:12px;border:1px solid var(--line2);background:rgba(255,255,255,.045);
+    transition:transform .08s, background .15s, border-color .15s}
+  button:active{transform:scale(.97)}
+  button:hover{background:rgba(255,255,255,.09)}
+  button.primary{background:linear-gradient(180deg, rgba(63,240,214,.25), rgba(63,240,214,.12));border-color:rgba(63,240,214,.55);color:#d8fffa}
+  button.warn{background:rgba(255,77,157,.10);border-color:rgba(255,77,157,.42);color:#ffd3e5}
+  button.wide{grid-column:1 / -1}
+
+  .chartcard{padding-bottom:8px}
+  #chart{display:block;width:100%;height:118px}
+  .legend{display:flex;gap:14px;padding:2px 14px 8px;font-size:11.5px;color:var(--dim);flex-wrap:wrap}
+  .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-inline-end:5px}
+
+  .braincard{padding-bottom:8px}
+  #brain{display:block;width:100%;height:150px}
+
+  details.explain{border:1px solid var(--line);border-radius:16px;background:var(--panel2);padding:0 14px}
+  details.explain summary{cursor:pointer;padding:12px 0;font-weight:700;font-size:13.5px;color:#cfd8f5;list-style:none}
+  details.explain summary::-webkit-details-marker{display:none}
+  details.explain summary::before{content:"◂ ";color:var(--cyan)}
+  details.explain[open] summary::before{content:"▾ "}
+  details.explain p{margin:0 0 10px;font-size:12.8px;line-height:1.65;color:#aab4d2}
+  details.explain b{color:#e3ebff}
+  .foot{color:#5f6885;font-size:11.5px;text-align:center;padding-top:2px}
+  @media (max-width:560px){
+    .badge{display:none}
+    .logo{width:32px;height:32px;border-radius:10px}
+    h1{font-size:20px}
+    .sub{font-size:11.5px}
+  }
+  @media (max-width:520px){
+    #app{padding:10px 10px 16px;gap:10px}
+    .chip{padding:4px 8px;font-size:10.5px}
+    .chip b{font-size:13px}
+    button{padding:10px 8px;font-size:13px}
+    #brain{height:120px}
+    #chart{height:96px}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="logo" aria-hidden="true"></div>
+    <div class="htxt">
+      <h1>מוח <span>חי</span></h1>
+      <p class="sub">רשת עצבית אמיתית שלומדת לבדה, כאן בדפדפן שלך, לקפוץ מעל מכשולים. בהתחלה היא נופלת מיד — ואז משתפרת.</p>
+    </div>
+    <div class="badge"><span class="dot" id="liveDot"></span><span id="liveTxt">המוח חי</span></div>
+  </header>
+
+  <main>
+    <section class="card stage">
+      <canvas id="game" width="900" height="480"></canvas>
+      <div class="hud">
+        <div class="hud-row">
+          <div class="chip hot">דור <b id="hGen">1</b></div>
+          <div class="chip run">ניסיון <b id="hTry">1/16</b></div>
+          <div class="chip">מרחק <b id="hDist">0</b> מ׳</div>
+          <div class="chip rec">שיא <b id="hBest">0</b> מ׳</div>
+          <div class="chip">עולם <b id="hLvl">1</b></div>
+        </div>
+      </div>
+      <div class="toast" id="toast"></div>
+    </section>
+
+    <div class="panel">
+      <section class="card controls">
+        <div class="speed-head">
+          <span>מהירות אימון</span><b id="spdVal">×2</b>
+        </div>
+        <input type="range" id="speed" min="1" max="24" step="1" value="3" dir="ltr" aria-label="מהירות אימון">
+        <div class="btns">
+          <button id="btnPause" class="primary">עצור</button>
+          <button id="btnSkip">דלג דור</button>
+          <button id="btnTest" class="wide">בדוק את המוח</button>
+          <button id="btnReset" class="warn wide">מוח חדש מהתחלה</button>
+        </div>
+      </section>
+
+      <section class="card chartcard">
+        <h2>התקדמות הלמידה — מרחק לפי דור</h2>
+        <canvas id="chart" width="600" height="220"></canvas>
+        <div class="legend">
+          <span><i style="background:var(--cyan)"></i>הכי טוב בדור</span>
+          <span><i style="background:rgba(255,194,75,.85)"></i>ממוצע הדור</span>
+          <span><i style="background:rgba(255,77,157,.85)"></i>שיא כל הזמנים</span>
+        </div>
+      </section>
+
+      <section class="card braincard">
+        <h2>המוח מבפנים — מה הוא רואה ומה הוא מחליט</h2>
+        <canvas id="brain" width="600" height="300"></canvas>
+      </section>
+    </div>
+  </main>
+
+  <details class="explain">
+    <summary>איך זה עובד? (ואיך אני יודע שזה לא מזויף)</summary>
+    <p><b>אין כאן שום תסריט.</b> יש רשת עצבית קטנה שיושבת בתוך הדף: 11 חיישנים נכנסים, 16 נוירונים בשכבה נסתרת, ו־2 יציאות — "לקפוץ" ו"להתכופף". כל חיבור בין נוירונים הוא מספר (משקל), ובהתחלה כל המשקלים אקראיים לגמרי, ולכן המוח הראשון קופץ בזמן הלא נכון ומת כמעט מיד.</p>
+    <p>הלמידה היא <b>אבולוציה אמיתית</b>: יש אוכלוסייה של 16 מוחות שונים. כל מוח משחק סיבוב שלם על אותו מסלול, ומקבל ציון לפי המרחק שהגיע אליו. בסוף כל דור שלושת הטובים שורדים כמו שהם, והשאר נוצרים מהם עם שינויים קטנים אקראיים במשקלים (מוטציות) וערבובים ביניהם. ככה הדור הבא נוטה להיות טוב יותר — לא כי מישהו כתב לו מה לעשות, אלא כי מה שעבד שרד.</p>
+    <p>כל החישוב קורה במכשיר שלך, בזמן אמת. אין שרת ואין תשובות מוכנות מראש. ככל שהמוח משתפר, העולם נהיה מהיר יותר, כדי שימשיך להיות לו משהו ללמוד.</p>
+  </details>
+
+  <div class="foot">הכול רץ מקומית בדפדפן · ההתקדמות נשמרת במכשיר הזה</div>
+</div>
+
+<script>
+/* ==BRAIN-CORE-START== */
+/* Pure simulation + learning. No DOM in here, so it can be tested on its own. */
+var CORE = (function () {
+  'use strict';
+
+  var CONFIG = {
+    inputs: 11, hidden: 16, outputs: 2,
+    popSize: 14, eliteCount: 3, crossRate: 0.5, coursesPerGen: 2,
+    sigmaStart: 0.45, sigmaMin: 0.05, sigmaDecay: 0.965, sigmaBoost: 1.7, stagnationLimit: 3,
+    mutateRate: 0.55,
+    // world / physics (world units = canvas px at 900x480)
+    worldW: 900, worldH: 480, groundY: 380, playerScreenX: 190,
+    playerW: 34, standH: 48, duckH: 26,
+    gravity: 2900, jumpV: 980, jumpCooldown: 0.06,
+    baseSpeed: 340, speedPerLevel: 24, maxSpeed: 1200,
+    firstObstacle: 560, roundSeconds: 20,
+    decisionHz: 120
+  };
+
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      var t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  function genomeSize(cfg) {
+    cfg = cfg || CONFIG;
+    return cfg.inputs * cfg.hidden + cfg.hidden + cfg.hidden * cfg.outputs + cfg.outputs;
+  }
+
+  // g layout: [w1: hidden*inputs][b1: hidden][w2: outputs*hidden][b2: outputs]
+  function forward(g, x, hBuf, oBuf, cfg) {
+    cfg = cfg || CONFIG;
+    var I = cfg.inputs, H = cfg.hidden, O = cfg.outputs;
+    var i, j, k, s, base, b2;
+    var off2 = I * H + H;
+    for (j = 0; j < H; j++) {
+      s = g[I * H + j];
+      base = j * I;
+      for (i = 0; i < I; i++) s += g[base + i] * x[i];
+      hBuf[j] = Math.tanh(s);
+    }
+    for (k = 0; k < O; k++) {
+      s = g[off2 + H * O + k];
+      b2 = off2 + k * H;
+      for (j = 0; j < H; j++) s += g[b2 + j] * hBuf[j];
+      oBuf[k] = Math.tanh(s);
+    }
+    return oBuf;
+  }
+
+  function speedForLevel(level, cfg) {
+    cfg = cfg || CONFIG;
+    return Math.min(cfg.maxSpeed, cfg.baseSpeed + (level - 1) * cfg.speedPerLevel);
+  }
+  function levelForGeneration(gen, cfg) { return 1; }   // kept for compatibility
+  function speedForGeneration(gen, cfg) { return speedForLevel(1, cfg); }
+  function metersOf(px) { return px / 20; }
+
+  // The world gets harder as generations pass: faster scroll and tighter gaps.
+  function gapRange(level, speed, cfg) {
+    var tight = Math.min(0.38, 0.05 * (level - 1));
+    var minF = Math.max(0.58, 0.99 - tight);
+    var maxF = Math.max(1.02, 1.72 - tight * 1.6);
+    return [speed * minF + 55, speed * maxF + 105];
+  }
+
+  function makeCourse(seed, speed, level, cfg) {
+    cfg = cfg || CONFIG;
+    var rnd = mulberry32(seed >>> 0);
+    var list = [];
+    var g = gapRange(level, speed, cfg);
+    var x = cfg.firstObstacle + rnd() * 90;
+    for (var n = 0; n < 260; n++) {
+      var isBar = rnd() < 0.42;
+      var o;
+      if (isBar) {
+        o = { type: 1, x: x, w: 74, y: cfg.groundY - 34 - 42, h: 42 };
+      } else {
+        o = { type: 0, x: x, w: 30, y: cfg.groundY - 46, h: 46 };
+      }
+      list.push(o);
+      x += g[0] + rnd() * (g[1] - g[0]);
+    }
+    return list;
+  }
+
+  function Runner(course, speed, cfg) {
+    cfg = cfg || CONFIG;
+    this.cfg = cfg;
+    this.course = course;
+    this.speed = speed;
+    this.limit = speed * cfg.roundSeconds;
+    this.x = 0;
+    this.y = 0;
+    this.vy = 0;
+    this.onGround = true;
+    this.ducking = false;
+    this.dead = false;
+    this.done = false;
+    this.passed = 0;
+    this.nextIdx = 0;
+    this.t = 0;
+    this.cool = 0;
+    this.sensors = new Float32Array(cfg.inputs);
+    this.hBuf = new Float32Array(cfg.hidden);
+    this.oBuf = new Float32Array(cfg.outputs);
+    this.out = [0, 0];
+    this.actH = new Float32Array(cfg.hidden);
+    this.hit = null;
+  }
+
+  Runner.prototype.height = function () {
+    return this.ducking ? this.cfg.duckH : this.cfg.standH;
+  };
+
+  Runner.prototype.readSensors = function () {
+    var c = this.cfg, s = this.sensors, course = this.course, i;
+    var px = this.x + c.playerW * 0.5;
+    var idx1 = -1;
+    for (i = this.nextIdx; i < course.length; i++) {
+      if (course[i].x + course[i].w > this.x) { idx1 = i; break; }
+    }
+    var o1 = idx1 >= 0 ? course[idx1] : null;
+    var o2 = (idx1 >= 0 && idx1 + 1 < course.length) ? course[idx1 + 1] : null;
+    var d1 = o1 ? Math.max(0, o1.x - px) : 2000;
+    var d2 = o2 ? Math.max(0, o2.x - px) : 3000;
+    s[0] = Math.min(1, (d1 / this.speed) / 1.15);      // seconds to next obstacle
+    s[1] = o1 ? (o1.type === 1 ? 1 : -1) : 0;          // jump-over or duck-under
+    s[2] = o1 ? o1.h / 60 : 0;
+    s[3] = o1 ? o1.w / 90 : 0;
+    s[4] = Math.min(1, (d2 / this.speed) / 2.2);       // seconds to the one after
+    s[5] = o2 ? (o2.type === 1 ? 1 : -1) : 0;
+    s[6] = Math.min(1, this.y / 170);
+    s[7] = Math.max(-1, Math.min(1, this.vy / 950));
+    s[8] = this.onGround ? 1 : -1;
+    s[9] = this.ducking ? 1 : -1;
+    s[10] = (this.speed - c.baseSpeed) / (c.maxSpeed - c.baseSpeed + 1);
+    return s;
+  };
+
+  Runner.prototype.decide = function (genome) {
+    var c = this.cfg;
+    this.readSensors();
+    var o = forward(genome, this.sensors, this.hBuf, this.oBuf, c);
+    for (var j = 0; j < c.hidden; j++) this.actH[j] = this.hBuf[j];
+    this.out[0] = o[0]; this.out[1] = o[1];
+    if (this.cool > 0) this.cool -= 1 / c.decisionHz;
+    if (o[0] > 0 && this.onGround && this.cool <= 0) {
+      this.vy = c.jumpV;
+      this.onGround = false;
+      this.cool = c.jumpCooldown;
+    }
+    this.ducking = o[1] > 0;
+  };
+
+  Runner.prototype.step = function (dt, genome) {
+    if (this.dead || this.done) return;
+    var c = this.cfg;
+    this.decide(genome);
+    this.x += this.speed * dt;
+    this.t += dt;
+    if (!this.onGround) {
+      var g = c.gravity * (this.ducking ? 2.0 : 1.0);
+      this.vy -= g * dt;
+      this.y += this.vy * dt;
+      if (this.y <= 0) { this.y = 0; this.vy = 0; this.onGround = true; }
+    }
+    var pL = this.x + 6, pR = this.x + c.playerW - 6;
+    var h = this.height();
+    var pT = c.groundY - this.y - h, pB = c.groundY - this.y;
+    var course = this.course;
+    for (var i = this.nextIdx; i < course.length; i++) {
+      var o = course[i];
+      if (o.x > pR) break;
+      if (o.x + o.w < pL) { this.nextIdx = i + 1; continue; }
+      if (pT < o.y + o.h && pB > o.y && pL < o.x + o.w && pR > o.x) {
+        this.dead = true;
+        this.hit = o;
+        return;
+      }
+    }
+    if (this.nextIdx > 0) this.passed = this.nextIdx;
+    if (this.x >= this.limit) this.done = true;
+  };
+
+  function Evolver(cfg, seed) {
+    cfg = cfg || CONFIG;
+    this.cfg = cfg;
+    this.generation = 1;
+    this.sigma = cfg.sigmaStart;
+    this.stagnation = 0;
+    this.seed = (seed == null ? Math.floor(Math.random() * 1e9) : seed) >>> 0;
+    this.rng = mulberry32((this.seed ^ 0x9e3779b9) >>> 0);
+    this.pop = [];
+    this.fitness = new Array(cfg.popSize).fill(0);
+    this.history = [];
+    this.bestEver = 0;
+    this.champion = null;
+    this.level = 1;
+    this.upStreak = 0;
+    this.downStreak = 0;
+    for (var i = 0; i < cfg.popSize; i++) this.pop.push(this.randomGenome());
+    this.champion = this.pop[0].slice();
+  }
+
+  Evolver.prototype.gauss = function () {
+    var u = 1 - this.rng(), v = this.rng();
+    return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v);
+  };
+
+  Evolver.prototype.randomGenome = function () {
+    var n = genomeSize(this.cfg), g = new Float32Array(n);
+    for (var i = 0; i < n; i++) g[i] = this.gauss() * 0.85;
+    return g;
+  };
+
+  Evolver.prototype.mutate = function (g, sigma) {
+    var rate = this.cfg.mutateRate;
+    for (var i = 0; i < g.length; i++) {
+      if (this.rng() < rate) g[i] += this.gauss() * sigma;
+    }
+    return g;
+  };
+
+  Evolver.prototype.crossover = function (a, b) {
+    var child = new Float32Array(a.length);
+    for (var i = 0; i < a.length; i++) child[i] = this.rng() < 0.5 ? a[i] : b[i];
+    return child;
+  };
+
+  Evolver.prototype.speed = function () { return speedForLevel(this.level, this.cfg); };
+  Evolver.prototype.roundCapDistance = function () { return this.speed() * this.cfg.roundSeconds; };
+
+  Evolver.prototype.courseSeed = function (gen, k) {
+    var h = (this.seed ^ Math.imul(gen * 7 + k, 2654435761)) >>> 0;
+    return (h ^ (h >>> 13)) >>> 0;
+  };
+
+  Evolver.prototype.finishGeneration = function () {
+    var cfg = this.cfg, fits = this.fitness, i;
+    var order = fits.map(function (_, k) { return k; });
+    order.sort(function (a, b) { return fits[b] - fits[a]; });
+    var best = fits[order[0]];
+    var sum = 0;
+    for (i = 0; i < fits.length; i++) sum += fits[i];
+    var avg = sum / fits.length;
+    this.history.push({ gen: this.generation, best: best, avg: avg });
+    if (this.history.length > 400) this.history.shift();
+
+    if (best > this.bestEver + 0.5) {
+      this.bestEver = best;
+      this.champion = this.pop[order[0]].slice();
+      this.sigma = Math.max(cfg.sigmaMin, this.sigma * cfg.sigmaDecay);
+      this.stagnation = 0;
+    } else {
+      this.stagnation++;
+      if (this.stagnation >= cfg.stagnationLimit) {
+        this.sigma = Math.min(0.7, this.sigma * cfg.sigmaBoost);
+        this.stagnation = 0;
+      }
+    }
+
+    // difficulty follows the learner: harder while it keeps up, easier if it collapses
+    var cap = this.roundCapDistance();
+    if (best > 0.55 * cap) { this.upStreak++; } else { this.upStreak = 0; }
+    if (best < 0.22 * cap) { this.downStreak++; } else { this.downStreak = 0; }
+    if (this.upStreak >= 2 && this.level < 60) {
+      this.level++; this.upStreak = 0;
+    } else if (this.downStreak >= 4 && this.level > 1) {
+      this.level--; this.downStreak = 0;
+    }
+
+    var next = [];
+    for (i = 0; i < cfg.eliteCount && i < order.length; i++) next.push(this.pop[order[i]].slice());
+    var poolN = Math.max(4, Math.floor(cfg.popSize * 0.5));
+    var pool = order.slice(0, poolN);
+    while (next.length < cfg.popSize) {
+      var a = this.pop[pool[Math.floor(this.rng() * pool.length)]];
+      var child;
+      if (this.rng() < cfg.crossRate) {
+        var b = this.pop[pool[Math.floor(this.rng() * pool.length)]];
+        child = this.crossover(a, b);
+      } else {
+        child = a.slice();
+      }
+      this.mutate(child, this.sigma);
+      next.push(child);
+    }
+    this.pop = next;
+    this.fitness = new Array(cfg.popSize).fill(0);
+    this.generation++;
+  };
+
+  Evolver.prototype.serialize = function () {
+    return {
+      generation: this.generation, sigma: this.sigma, seed: this.seed,
+      bestEver: this.bestEver, history: this.history, level: this.level,
+      champion: Array.prototype.slice.call(this.champion)
+    };
+  };
+
+  Evolver.prototype.restore = function (data) {
+    if (!data || !data.champion || data.champion.length !== genomeSize(this.cfg)) return false;
+    this.generation = data.generation || 1;
+    this.sigma = data.sigma || this.cfg.sigmaStart;
+    this.seed = data.seed >>> 0;
+    this.rng = mulberry32((this.seed ^ 0x9e3779b9) >>> 0);
+    this.bestEver = data.bestEver || 0;
+    this.history = data.history || [];
+    this.level = data.level || 1;
+    this.champion = Float32Array.from(data.champion);
+    this.pop = [this.champion.slice()];
+    while (this.pop.length < this.cfg.popSize) {
+      var child = this.champion.slice();
+      this.mutate(child, Math.max(this.cfg.sigmaMin, this.sigma));
+      this.pop.push(child);
+    }
+    return true;
+  };
+
+  return {
+    CONFIG: CONFIG, mulberry32: mulberry32, genomeSize: genomeSize, forward: forward,
+    makeCourse: makeCourse, Runner: Runner, Evolver: Evolver, gapRange: gapRange,
+    speedForLevel: speedForLevel, speedForGeneration: speedForGeneration, levelForGeneration: levelForGeneration, metersOf: metersOf
+  };
+})();
+/* ==BRAIN-CORE-END== */
+</script>
+
+<script>
+(function () {
+  'use strict';
+  var cfg = CORE.CONFIG;
+  // On phones use a narrower world so the runner and obstacles stay big enough to watch.
+  (function pickWorld() {
+    var vw = window.innerWidth || 900;
+    if (vw < 620) {
+      cfg.worldW = 560; cfg.worldH = 400; cfg.groundY = 320; cfg.playerScreenX = 118;
+    }
+  })();
+  var DT = 1 / cfg.decisionHz;
+  var STORE_KEY = 'moach-hai-v1';
+
+  var el = function (id) { return document.getElementById(id); };
+  var gameCv = el('game'), chartCv = el('chart'), brainCv = el('brain');
+  var gctx = gameCv.getContext('2d'), cctx = chartCv.getContext('2d'), bctx = brainCv.getContext('2d');
+
+  var state = {
+    ev: null,
+    speedMul: 3,
+    paused: false,
+    mode: 'train',          // 'train' | 'test'
+    level: 1,
+    speed: cfg.baseSpeed,
+    courses: [],
+    attemptIdx: 0,
+    member: 0,
+    courseIdx: 0,
+    acc: [],
+    runner: null,
+    genome: null,
+    attemptsPerGen: cfg.popSize * cfg.coursesPerGen,
+    runBest: 0,
+    flash: 0,
+    particles: [],
+    testCourse: null,
+    lastGenAt: 0
+  };
+
+  /* ---------------- canvas sizing ---------------- */
+  var DPR = Math.min(2, window.devicePixelRatio || 1);
+  function sizeCanvas(cv, ctx, w, h) {
+    cv.width = Math.round(w * DPR);
+    cv.height = Math.round(h * DPR);
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  function layout() {
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    gameCv.style.aspectRatio = cfg.worldW + ' / ' + cfg.worldH;
+    sizeCanvas(gameCv, gctx, cfg.worldW, cfg.worldH);
+    var cw = chartCv.clientWidth || 600, ch = chartCv.clientHeight || 118;
+    sizeCanvas(chartCv, cctx, cw, ch);
+    var bw = brainCv.clientWidth || 600, bh = brainCv.clientHeight || 150;
+    sizeCanvas(brainCv, bctx, bw, bh);
+    drawChart();
+    drawBrain();
+  }
+  window.addEventListener('resize', function () { layout(); });
+  window.addEventListener('orientationchange', function () { setTimeout(layout, 120); });
+
+  /* ---------------- evolution plumbing ---------------- */
+  function newGeneration() {
+    var ev = state.ev;
+    state.level = ev.level;
+    state.speed = ev.speed();
+    state.courses = [];
+    for (var k = 0; k < cfg.coursesPerGen; k++) {
+      state.courses.push(CORE.makeCourse(ev.courseSeed(ev.generation, k), state.speed, state.level, cfg));
+    }
+    state.attemptIdx = 0;
+    state.acc = new Array(cfg.popSize).fill(0);
+    startAttempt();
+  }
+
+  function startAttempt() {
+    var ev = state.ev;
+    state.member = Math.floor(state.attemptIdx / cfg.coursesPerGen);
+    state.courseIdx = state.attemptIdx % cfg.coursesPerGen;
+    state.mode = 'train';
+    state.genome = ev.pop[state.member];
+    state.runner = new CORE.Runner(state.courses[state.courseIdx], state.speed, cfg);
+    state.particles.length = 0;
+    updateHud();
+  }
+
+  function startTest() {
+    var ev = state.ev;
+    state.mode = 'test';
+    state.testCourse = CORE.makeCourse((Math.random() * 1e9) | 0, state.speed, state.level, cfg);
+    state.genome = ev.champion;
+    state.runner = new CORE.Runner(state.testCourse, state.speed, cfg);
+    state.particles.length = 0;
+    showToast('בדיקה: המוח הכי טוב עד עכשיו משחק מסלול חדש');
+    updateHud();
+  }
+
+  function finishAttempt() {
+    var r = state.runner;
+    var meters = CORE.metersOf(r.x);
+    if (state.mode === 'test') {
+      var txt = 'תוצאת הבדיקה: ' + meters.toFixed(0) + ' מטר';
+      if (r.done) txt += ' (שרד את כל המסלול)';
+      showToast(txt, 2200);
+      startAttempt();
+      return;
+    }
+    state.acc[state.member] += r.x;
+    state.attemptIdx++;
+    if (state.attemptIdx >= state.attemptsPerGen) {
+      endGeneration();
+    } else {
+      startAttempt();
+    }
+  }
+
+  function endGeneration() {
+    var ev = state.ev;
+    for (var i = 0; i < cfg.popSize; i++) ev.fitness[i] = state.acc[i] / cfg.coursesPerGen;
+    var prevBest = ev.bestEver;
+    ev.finishGeneration();
+    if (ev.bestEver > prevBest) {
+      showToast('שיא חדש: ' + CORE.metersOf(ev.bestEver).toFixed(0) + ' מטר', 1500);
+    }
+    state.lastGenAt = performance.now();
+    save();
+    drawChart();
+    newGeneration();
+  }
+
+  function stepSim(n) {
+    for (var s = 0; s < n; s++) {
+      var r = state.runner;
+      if (!r) return;
+      if (r.dead || r.done) { finishAttempt(); continue; }
+      r.step(DT, state.genome);
+      if (r.dead) {
+        state.flash = 1;
+        spawnBurst(r);
+      }
+    }
+  }
+
+  function skipGeneration() {
+    var guard = 0;
+    var startGen = state.ev.generation;
+    var maxRounds = state.attemptsPerGen * 4;
+    while (state.mode === 'train' && state.ev.generation === startGen && guard < maxRounds * 4000) {
+      var r = state.runner;
+      if (r.dead || r.done) { finishAttempt(); guard += 100; continue; }
+      r.step(DT, state.genome);
+      guard++;
+      if (state.mode !== 'train') break;
+    }
+    drawChart();
+  }
+
+  /* ---------------- main loop ---------------- */
+  var lastT = 0, accT = 0;
+  function frame(now) {
+    if (!lastT) lastT = now;
+    var dtReal = Math.min(0.06, (now - lastT) / 1000);
+    lastT = now;
+    if (!state.paused && state.runner) {
+      var simSeconds = dtReal * state.speedMul;
+      var steps = Math.min(1200, Math.round(simSeconds / DT));
+      stepSim(steps);
+    }
+    if (state.flash > 0) state.flash = Math.max(0, state.flash - dtReal * 2.2);
+    render(dtReal);
+    if (now - accT > 70) { accT = now; drawBrain(); }
+    updateHud();
+    requestAnimationFrame(frame);
+  }
+
+  /* ---------------- HUD ---------------- */
+  var hudCache = {};
+  function setText(id, v) {
+    if (hudCache[id] === v) return;
+    hudCache[id] = v;
+    var n = el(id);
+    if (n) n.textContent = v;
+  }
+  function updateHud() {
+    var ev = state.ev;
+    setText('hGen', String(ev.generation));
+    var shown = state.mode === 'test' ? 'בדיקה' : ((state.attemptIdx + 1) + '/' + state.attemptsPerGen);
+    setText('hTry', shown);
+    var r = state.runner;
+    setText('hDist', r ? CORE.metersOf(r.x).toFixed(0) : '0');
+    setText('hBest', CORE.metersOf(ev.bestEver).toFixed(0));
+    setText('hLvl', String(state.level));
+    setText('spdVal', '×' + state.speedMul);
+    var dot = el('liveDot'), lt = el('liveTxt');
+    if (dot) dot.className = 'dot' + (state.paused ? ' off' : '');
+    if (lt) lt.textContent = state.paused ? 'מושהה' : 'המוח חי';
+    var pb = el('btnPause');
+    if (pb) { pb.textContent = state.paused ? 'המשך' : 'עצור'; pb.className = state.paused ? 'primary' : ''; }
+  }
+
+  var toastTimer = null;
+  function showToast(txt, ms) {
+    var t = el('toast');
+    if (!t) return;
+    t.textContent = txt;
+    t.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('show'); }, ms || 1600);
+  }
+
+  /* ---------------- persistence ---------------- */
+  function save() {
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(state.ev.serialize()));
+    } catch (e) { /* private mode: keep playing without saving */ }
+  }
+  function load() {
+    try {
+      var raw = localStorage.getItem(STORE_KEY);
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch (e) { return null; }
+  }
+
+  /* ---------------- particles ---------------- */
+  function spawnBurst(r) {
+    var cy = cfg.groundY - r.y - r.height() / 2;
+    for (var i = 0; i < 16; i++) {
+      var a = Math.random() * Math.PI * 2, sp = 60 + Math.random() * 320;
+      state.particles.push({
+        x: r.x + cfg.playerW / 2, y: cy,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 60,
+        life: 0.6 + Math.random() * 0.5, max: 1,
+        hue: Math.random() < 0.5 ? '255,77,157' : '255,194,75'
+      });
+    }
+  }
+
+  /* ---------------- controls ---------------- */
+  function wire() {
+    el('speed').addEventListener('input', function (e) {
+      state.speedMul = Number(e.target.value) || 1;
+      updateHud();
+    });
+    el('btnPause').addEventListener('click', function () {
+      state.paused = !state.paused;
+      updateHud();
+    });
+    el('btnSkip').addEventListener('click', function () {
+      if (state.mode === 'test') { startAttempt(); }
+      skipGeneration();
+    });
+    el('btnTest').addEventListener('click', function () { startTest(); });
+    el('btnReset').addEventListener('click', function () {
+      var ok = window.confirm('לאפס את המוח ולהתחיל מאפס? כל ההתקדמות במכשיר הזה תימחק.');
+      if (!ok) return;
+      try { localStorage.removeItem(STORE_KEY); } catch (e) {}
+      state.ev = new CORE.Evolver(cfg);
+      hudCache = {};
+      newGeneration();
+      drawChart();
+      showToast('מוח חדש, בלי שום ידע. תראה מה קורה בהתחלה...', 2200);
+    });
+  }
+
+  /* ---------------- scene rendering ---------------- */
+  var stars = [];
+  for (var si = 0; si < 90; si++) {
+    stars.push({ x: Math.random() * cfg.worldW, y: Math.random() * (cfg.groundY - 60), r: Math.random() * 1.5 + 0.4, p: 0.05 + Math.random() * 0.25, tw: Math.random() * 6.28 });
+  }
+
+  function roundRect(ctx, x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2);
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
+
+  function drawScene(dt) {
+    var ctx = gctx, W = cfg.worldW, H = cfg.worldH, gy = cfg.groundY;
+    var r = state.runner;
+    var camX = r ? r.x - cfg.playerScreenX : 0;
+    var t = performance.now() / 1000;
+
+    var sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, '#070a18');
+    sky.addColorStop(0.5, '#0b1130');
+    sky.addColorStop(1, '#141034');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // stars with parallax
+    for (var i = 0; i < stars.length; i++) {
+      var s = stars[i];
+      var sx = ((s.x - camX * s.p) % W + W) % W;
+      var a = 0.25 + 0.55 * (0.5 + 0.5 * Math.sin(t * 1.4 + s.tw));
+      ctx.fillStyle = 'rgba(200,225,255,' + a.toFixed(2) + ')';
+      ctx.beginPath(); ctx.arc(sx, s.y, s.r, 0, 6.2832); ctx.fill();
+    }
+
+    // far hills
+    function hills(offset, amp, base, color) {
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      for (var x = 0; x <= W; x += 12) {
+        var y = base - Math.sin((x + offset) * 0.0042) * amp - Math.sin((x + offset) * 0.011) * amp * 0.35;
+        ctx.lineTo(x, y);
+      }
+      ctx.lineTo(W, H);
+      ctx.closePath();
+      ctx.fillStyle = color;
+      ctx.fill();
+    }
+    hills(camX * 0.12, 46, gy - 30, 'rgba(24,30,64,.85)');
+    hills(camX * 0.26 + 300, 30, gy - 8, 'rgba(16,21,48,.95)');
+
+    // ground
+    var gg = ctx.createLinearGradient(0, gy, 0, H);
+    gg.addColorStop(0, '#0a0f24');
+    gg.addColorStop(1, '#05070f');
+    ctx.fillStyle = gg;
+    ctx.fillRect(0, gy, W, H - gy);
+    ctx.strokeStyle = 'rgba(63,240,214,.85)';
+    ctx.lineWidth = 2.5;
+    ctx.shadowColor = 'rgba(63,240,214,.9)';
+    ctx.shadowBlur = 16;
+    ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // moving ground dashes
+    ctx.strokeStyle = 'rgba(120,200,255,.16)';
+    ctx.lineWidth = 2;
+    var dash = 46, gap = 54, off = (-camX % (dash + gap));
+    for (var dx = off - dash - gap; dx < W + dash; dx += dash + gap) {
+      ctx.beginPath(); ctx.moveTo(dx, gy + 16); ctx.lineTo(dx + dash, gy + 16); ctx.stroke();
+    }
+    ctx.strokeStyle = 'rgba(120,200,255,.09)';
+    for (var dx2 = off * 1.4 - 60; dx2 < W + 120; dx2 += 120) {
+      ctx.beginPath(); ctx.moveTo(dx2, gy + 44); ctx.lineTo(dx2 + 70, gy + 44); ctx.stroke();
+    }
+
+    // obstacles
+    if (r) {
+      var course = r.course;
+      for (var k = 0; k < course.length; k++) {
+        var o = course[k];
+        var sx2 = o.x - camX;
+        if (sx2 > W + 40) break;
+        if (sx2 + o.w < -40) continue;
+        if (o.type === 0) {
+          var grd = ctx.createLinearGradient(0, o.y, 0, o.y + o.h);
+          grd.addColorStop(0, '#ff7a3d');
+          grd.addColorStop(1, '#ff2d6f');
+          ctx.fillStyle = grd;
+          ctx.shadowColor = 'rgba(255,77,157,.75)';
+          ctx.shadowBlur = 18;
+          roundRect(ctx, sx2, o.y, o.w, o.h, 6);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.fillStyle = 'rgba(255,255,255,.28)';
+          roundRect(ctx, sx2 + 4, o.y + 5, o.w - 8, 5, 3);
+          ctx.fill();
+        } else {
+          ctx.fillStyle = 'rgba(139,107,255,.22)';
+          ctx.shadowColor = 'rgba(139,107,255,.7)';
+          ctx.shadowBlur = 20;
+          roundRect(ctx, sx2, o.y, o.w, o.h, 8);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+          ctx.strokeStyle = 'rgba(180,150,255,.9)';
+          ctx.lineWidth = 2;
+          roundRect(ctx, sx2, o.y, o.w, o.h, 8);
+          ctx.stroke();
+          // hanging cables
+          ctx.strokeStyle = 'rgba(139,107,255,.35)';
+          ctx.beginPath();
+          ctx.moveTo(sx2 + 10, 0); ctx.lineTo(sx2 + 10, o.y);
+          ctx.moveTo(sx2 + o.w - 10, 0); ctx.lineTo(sx2 + o.w - 10, o.y);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(255,77,157,.75)';
+          for (var hi = 0; hi < 3; hi++) {
+            var hy = o.y + o.h - 8 - hi * 11;
+            ctx.beginPath(); ctx.arc(sx2 + o.w - 12, hy, 2.4, 0, 6.2832); ctx.fill();
+          }
+        }
+      }
+      // sensor hint: line to the next obstacle
+      for (var k2 = r.nextIdx; k2 < course.length; k2++) {
+        if (course[k2].x + course[k2].w > r.x) {
+          var no = course[k2];
+          var nx = no.x - camX;
+          var pxs = r.x - camX + cfg.playerW / 2;
+          var pys = cfg.groundY - r.y - r.height() / 2;
+          ctx.strokeStyle = 'rgba(63,240,214,.16)';
+          ctx.setLineDash([5, 7]);
+          ctx.beginPath(); ctx.moveTo(pxs, pys); ctx.lineTo(nx, no.y + no.h / 2); ctx.stroke();
+          ctx.setLineDash([]);
+          break;
+        }
+      }
+    }
+
+    // player
+    if (r) {
+      var px = r.x - camX;
+      var hgt = r.height();
+      var pyTop = cfg.groundY - r.y - hgt;
+      var cx = px + cfg.playerW / 2, cy = pyTop + hgt / 2;
+      // glow aura
+      var aura = ctx.createRadialGradient(cx, cy, 2, cx, cy, 46);
+      aura.addColorStop(0, 'rgba(63,240,214,.35)');
+      aura.addColorStop(1, 'rgba(63,240,214,0)');
+      ctx.fillStyle = aura;
+      ctx.beginPath(); ctx.arc(cx, cy, 46, 0, 6.2832); ctx.fill();
+
+      var bodyG = ctx.createLinearGradient(px, pyTop, px + cfg.playerW, pyTop + hgt);
+      if (r.dead) { bodyG.addColorStop(0, '#ff5c7a'); bodyG.addColorStop(1, '#8a1030'); }
+      else { bodyG.addColorStop(0, '#7cf5e6'); bodyG.addColorStop(0.55, '#3ff0d6'); bodyG.addColorStop(1, '#8b6bff'); }
+      ctx.fillStyle = bodyG;
+      ctx.shadowColor = r.dead ? 'rgba(255,60,100,.8)' : 'rgba(63,240,214,.85)';
+      ctx.shadowBlur = 22;
+      roundRect(ctx, px, pyTop, cfg.playerW, hgt, r.ducking ? 11 : 13);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+
+      // eyes
+      var eyeY = pyTop + hgt * 0.34;
+      ctx.fillStyle = 'rgba(8,14,28,.92)';
+      ctx.beginPath(); ctx.arc(px + cfg.playerW * 0.66, eyeY, 4.2, 0, 6.2832); ctx.fill();
+      ctx.beginPath(); ctx.arc(px + cfg.playerW * 0.34, eyeY, 3.4, 0, 6.2832); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.95)';
+      ctx.beginPath(); ctx.arc(px + cfg.playerW * 0.68, eyeY - 1.4, 1.5, 0, 6.2832); ctx.fill();
+      // antenna
+      ctx.strokeStyle = 'rgba(63,240,214,.8)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(px + cfg.playerW * 0.5, pyTop);
+      ctx.lineTo(px + cfg.playerW * 0.5 + 3, pyTop - 10);
+      ctx.stroke();
+      ctx.fillStyle = 'rgba(255,194,75,.95)';
+      ctx.beginPath(); ctx.arc(px + cfg.playerW * 0.5 + 3, pyTop - 11, 2.6, 0, 6.2832); ctx.fill();
+    }
+
+    // particles
+    for (var pi = state.particles.length - 1; pi >= 0; pi--) {
+      var p = state.particles[pi];
+      p.life -= dt;
+      if (p.life <= 0) { state.particles.splice(pi, 1); continue; }
+      p.vy -= 900 * dt;
+      p.x += p.vx * dt; p.y += p.vy * dt;
+      var a2 = Math.max(0, p.life);
+      ctx.fillStyle = 'rgba(' + p.hue + ',' + a2.toFixed(2) + ')';
+      var sxp = p.x - camX;
+      ctx.beginPath(); ctx.arc(sxp, p.y, 2.6, 0, 6.2832); ctx.fill();
+    }
+
+    // death flash
+    if (state.flash > 0) {
+      ctx.fillStyle = 'rgba(255,60,110,' + (state.flash * 0.18).toFixed(3) + ')';
+      ctx.fillRect(0, 0, W, H);
+    }
+
+    // vignette
+    var vg = ctx.createRadialGradient(W / 2, H / 2, H * 0.35, W / 2, H / 2, H * 0.95);
+    vg.addColorStop(0, 'rgba(0,0,0,0)');
+    vg.addColorStop(1, 'rgba(0,0,0,.55)');
+    ctx.fillStyle = vg;
+    ctx.fillRect(0, 0, W, H);
+
+    // world speed meter, bottom-left of the stage
+    ctx.font = '600 13px system-ui, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = 'rgba(180,200,235,.55)';
+    ctx.fillText('מהירות עולם ' + Math.round(state.speed) + ' px/s', W - 14, H - 14);
+    ctx.textAlign = 'start';
+  }
+
+  function render(dt) { drawScene(dt); }
+
+  /* ---------------- progress chart ---------------- */
+  function drawChart() {
+    var ctx = cctx;
+    var w = chartCv.clientWidth || 600, h = chartCv.clientHeight || 118;
+    ctx.clearRect(0, 0, w, h);
+    var hist = state.ev ? state.ev.history : [];
+    var padL = 30, padR = 8, padT = 10, padB = 16;
+    var iw = w - padL - padR, ih = h - padT - padB;
+
+    var maxM = 40;
+    for (var i = 0; i < hist.length; i++) {
+      maxM = Math.max(maxM, CORE.metersOf(hist[i].best), CORE.metersOf(hist[i].avg));
+    }
+    if (state.ev) maxM = Math.max(maxM, CORE.metersOf(state.ev.bestEver));
+    maxM *= 1.12;
+
+    // grid
+    ctx.strokeStyle = 'rgba(120,200,255,.10)';
+    ctx.lineWidth = 1;
+    for (var g = 0; g <= 3; g++) {
+      var yy = padT + ih * (g / 3);
+      ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(w - padR, yy); ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(141,151,184,.85)';
+    ctx.font = '10px system-ui, sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillText('0', padL - 4, padT + ih);
+    ctx.fillText(Math.round(maxM) + 'מ׳', padL - 4, padT + 8);
+
+    if (hist.length < 2) {
+      ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(141,151,184,.7)';
+      ctx.font = '12px system-ui, sans-serif';
+      ctx.fillText('הגרף מתמלא אחרי כל דור...', w / 2, h / 2);
+      ctx.textAlign = 'start';
+      return;
+    }
+
+    var n = hist.length;
+    function X(idx) { return padL + (n === 1 ? iw / 2 : (idx / (n - 1)) * iw); }
+    function Y(v) { return padT + ih - Math.min(1, v / maxM) * ih; }
+
+    // avg area
+    ctx.beginPath();
+    ctx.moveTo(X(0), padT + ih);
+    for (var a = 0; a < n; a++) ctx.lineTo(X(a), Y(CORE.metersOf(hist[a].avg)));
+    ctx.lineTo(X(n - 1), padT + ih);
+    ctx.closePath();
+    ctx.fillStyle = 'rgba(255,194,75,.13)';
+    ctx.fill();
+
+    // avg line
+    ctx.beginPath();
+    for (var b = 0; b < n; b++) { b === 0 ? ctx.moveTo(X(b), Y(CORE.metersOf(hist[b].avg))) : ctx.lineTo(X(b), Y(CORE.metersOf(hist[b].avg))); }
+    ctx.strokeStyle = 'rgba(255,194,75,.8)';
+    ctx.lineWidth = 1.4;
+    ctx.stroke();
+
+    // best line
+    ctx.beginPath();
+    for (var c = 0; c < n; c++) { c === 0 ? ctx.moveTo(X(c), Y(CORE.metersOf(hist[c].best))) : ctx.lineTo(X(c), Y(CORE.metersOf(hist[c].best))); }
+    ctx.strokeStyle = '#3ff0d6';
+    ctx.lineWidth = 2;
+    ctx.shadowColor = 'rgba(63,240,214,.7)';
+    ctx.shadowBlur = 8;
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+
+    // all-time record
+    if (state.ev && state.ev.bestEver > 0) {
+      var ry = Y(CORE.metersOf(state.ev.bestEver));
+      ctx.setLineDash([4, 4]);
+      ctx.strokeStyle = 'rgba(255,77,157,.85)';
+      ctx.lineWidth = 1.2;
+      ctx.beginPath(); ctx.moveTo(padL, ry); ctx.lineTo(w - padR, ry); ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.textAlign = 'start';
+  }
+
+  /* ---------------- brain view ---------------- */
+  var brainRects = [];
+  function drawBrain() {
+    var ctx = bctx;
+    var w = brainCv.clientWidth || 600, h = brainCv.clientHeight || 150;
+    ctx.clearRect(0, 0, w, h);
+    var r = state.runner;
+    var g = state.genome;
+    var sensors = r ? r.sensors : new Float32Array(cfg.inputs);
+    var hid = r ? r.actH : new Float32Array(cfg.hidden);
+    var out = r ? r.out : [0, 0];
+
+    var padX = 26, padY = 16;
+    var xIn = w - padX, xMid = w * 0.5, xOut = padX;
+    function nodeY(i, n) {
+      if (n === 1) return h / 2;
+      return padY + (h - padY * 2) * (i / (n - 1));
+    }
+    var I = cfg.inputs, H = cfg.hidden, O = cfg.outputs;
+
+    // input -> hidden wires
+    var off2 = I * H + H;
+    ctx.lineWidth = 0.7;
+    for (var j = 0; j < H; j++) {
+      for (var i = 0; i < I; i++) {
+        var wv = g ? g[j * I + i] : 0;
+        var al = Math.min(0.5, Math.abs(wv) * 0.10);
+        if (al < 0.02) continue;
+        ctx.strokeStyle = (wv > 0 ? 'rgba(63,240,214,' : 'rgba(255,77,157,') + al.toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.moveTo(xIn, nodeY(i, I));
+        ctx.lineTo(xMid, nodeY(j, H));
+        ctx.stroke();
+      }
+    }
+    // hidden -> output wires
+    for (var k = 0; k < O; k++) {
+      for (var j2 = 0; j2 < H; j2++) {
+        var wv2 = g ? g[off2 + k * H + j2] : 0;
+        var al2 = Math.min(0.65, Math.abs(wv2) * 0.12);
+        if (al2 < 0.02) continue;
+        ctx.strokeStyle = (wv2 > 0 ? 'rgba(139,107,255,' : 'rgba(255,120,90,') + al2.toFixed(3) + ')';
+        ctx.beginPath();
+        ctx.moveTo(xMid, nodeY(j2, H));
+        ctx.lineTo(xOut, nodeY(k, O));
+        ctx.stroke();
+      }
+    }
+
+    function dot(x, y, rad, v) {
+      var mag = Math.min(1, Math.abs(v));
+      var col = v >= 0 ? '63,240,214' : '255,77,157';
+      ctx.fillStyle = 'rgba(' + col + ',' + (0.22 + mag * 0.78).toFixed(2) + ')';
+      ctx.beginPath(); ctx.arc(x, y, rad + mag * 1.8, 0, 6.2832); ctx.fill();
+    }
+    for (var i3 = 0; i3 < I; i3++) dot(xIn, nodeY(i3, I), 3, sensors[i3]);
+    for (var j3 = 0; j3 < H; j3++) dot(xMid, nodeY(j3, H), 3.6, hid[j3]);
+
+    // outputs with labels
+    var labels = ['קפיצה', 'התכופפות'];
+    ctx.font = '600 11px system-ui, sans-serif';
+    ctx.textAlign = 'left';
+    if ('direction' in ctx) ctx.direction = 'ltr';
+    for (var k3 = 0; k3 < O; k3++) {
+      var y3 = nodeY(k3, O);
+      dot(xOut, y3, 5, out[k3]);
+      ctx.fillStyle = out[k3] > 0 ? 'rgba(220,255,250,.95)' : 'rgba(150,160,190,.75)';
+      ctx.fillText(labels[k3], xOut + 14, y3 + 4);
+      // activation bar
+      var bw = 46, bx = xOut + 74;
+      ctx.fillStyle = 'rgba(255,255,255,.08)';
+      roundRect(ctx, bx, y3 - 3, bw, 6, 3); ctx.fill();
+      var vv = Math.max(-1, Math.min(1, out[k3]));
+      ctx.fillStyle = vv >= 0 ? 'rgba(63,240,214,.85)' : 'rgba(255,77,157,.85)';
+      roundRect(ctx, bx, y3 - 3, bw * Math.abs(vv), 6, 3); ctx.fill();
+    }
+    ctx.textAlign = 'left';
+  }
+
+  /* ---------------- boot ---------------- */
+  state.ev = new CORE.Evolver(cfg);
+  var saved = load();
+  var restored = false;
+  if (saved) { try { restored = state.ev.restore(saved); } catch (e) { restored = false; } }
+  wire();
+  layout();
+  newGeneration();
+  if (restored) showToast('ממשיך מהמקום שבו הפסקת: דור ' + state.ev.generation, 2200);
+  requestAnimationFrame(frame);
+
+  window.__moach = {
+    getState: function () {
+      return {
+        generation: state.ev.generation,
+        bestEverM: CORE.metersOf(state.ev.bestEver),
+        historyLen: state.ev.history.length,
+        attemptIdx: state.attemptIdx,
+        mode: state.mode,
+        paused: state.paused,
+        speedMul: state.speedMul,
+        level: state.level,
+        worldSpeed: state.speed,
+        sigma: state.ev.sigma,
+        runnerDistM: state.runner ? CORE.metersOf(state.runner.x) : null,
+        genomeSize: state.ev.champion.length,
+        lastOut: state.runner ? state.runner.out.slice() : null,
+        restored: restored
+      };
+    },
+    history: function () { return state.ev.history.slice(); },
+    pause: function (v) { state.paused = !!v; },
+    setSpeed: function (v) { state.speedMul = Math.max(1, Math.min(24, v | 0)); el('speed').value = state.speedMul; },
+    skip: function () { skipGeneration(); },
+    test: function () { startTest(); }
+  };
+})();
+</script>
+</body>
+</html>
