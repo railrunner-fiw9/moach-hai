@@ -94,6 +94,18 @@
   button.wide{grid-column:1 / -1}
 
   .chartcard{padding-bottom:8px}
+  .achcard h2{display:flex; align-items:center; gap:8px; justify-content:space-between}
+  .ach-count{font-size:12px; color:var(--dim); font-weight:700}
+  .achgrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(74px,1fr)); gap:8px; margin-top:10px}
+  .ach{display:flex; flex-direction:column; align-items:center; gap:4px; padding:9px 4px; border-radius:14px;
+    background:rgba(255,255,255,.03); border:1px solid rgba(255,255,255,.07); text-align:center; transition:.25s}
+  .ach .ai{font-size:20px; filter:grayscale(1) opacity(.35)}
+  .ach .an{font-size:10.5px; color:var(--dim); line-height:1.25}
+  .ach.on{background:rgba(255,194,75,.1); border-color:rgba(255,194,75,.5); box-shadow:0 0 18px rgba(255,194,75,.18)}
+  .ach.on .ai{filter:none}
+  .ach.on .an{color:#ffe0a3; font-weight:700}
+  .ach.pop{animation:achPop .6s ease-out}
+  @keyframes achPop{0%{transform:scale(.7)}55%{transform:scale(1.16)}100%{transform:scale(1)}}
   #chart{display:block;width:100%;height:118px}
   .legend{display:flex;gap:14px;padding:2px 14px 8px;font-size:11.5px;color:var(--dim);flex-wrap:wrap}
   .legend i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-inline-end:5px}
@@ -274,6 +286,11 @@
           <span><i style="background:rgba(255,194,75,.85)"></i>ממוצע הדור</span>
           <span><i style="background:rgba(255,77,157,.85)"></i>שיא כל הזמנים</span>
         </div>
+      </section>
+
+      <section class="card achcard">
+        <h2>הישגים <span class="ach-count" id="achCount">0/12</span></h2>
+        <div class="achgrid" id="achGrid"></div>
       </section>
 
       <section class="card braincard">
@@ -1576,6 +1593,73 @@ var CORE = (function () {
   function addCoins(n) { try { localStorage.setItem('moach-coins', String(myCoins() + n)); } catch (e) {} }
   function saveBest(m) { try { if (m > myBest()) localStorage.setItem('moach-best-duel', String(m)); } catch (e) {} }
 
+  /* ---------------- achievements ---------------- */
+  var ACH_KEY = 'moach-ach-v1';
+  var ACHS = [
+    { id: 'gen10',  ico: '🌱', name: 'דור 10',        test: function (s) { return s.gen >= 10; } },
+    { id: 'gen25',  ico: '🌿', name: 'דור 25',        test: function (s) { return s.gen >= 25; } },
+    { id: 'gen50',  ico: '🌳', name: 'דור 50',        test: function (s) { return s.gen >= 50; } },
+    { id: 'gen100', ico: '🏛', name: 'דור 100',       test: function (s) { return s.gen >= 100; } },
+    { id: 'd100',   ico: '🏃', name: '100 מטר',       test: function (s) { return s.best >= 100; } },
+    { id: 'd250',   ico: '🚀', name: '250 מטר',       test: function (s) { return s.best >= 250; } },
+    { id: 'd500',   ico: '👑', name: '500 מטר',       test: function (s) { return s.best >= 500; } },
+    { id: 'lvl3',   ico: '🌍', name: 'עולם 3',        test: function (s) { return s.level >= 3; } },
+    { id: 'lvl5',   ico: '🌌', name: 'עולם 5',        test: function (s) { return s.level >= 5; } },
+    { id: 'win1',   ico: '🥇', name: 'ניצחון ראשון',  test: function (s) { return s.wins >= 1; } },
+    { id: 'win5',   ico: '🏆', name: '5 ניצחונות',    test: function (s) { return s.wins >= 5; } },
+    { id: 'coins',  ico: '🪙', name: '100 מטבעות',    test: function (s) { return s.coins >= 100; } }
+  ];
+
+  function achList() {
+    try { var a = JSON.parse(localStorage.getItem(ACH_KEY) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  }
+  function achSave(a) { try { localStorage.setItem(ACH_KEY, JSON.stringify(a)); } catch (e) {} }
+
+  function achSnapshot() {
+    var s = { gen: 1, best: 0, level: 1, wins: 0, coins: 0 };
+    try {
+      if (state.ev) {
+        s.gen = state.ev.generation || 1;
+        s.best = CORE.metersOf(state.ev.bestEver || 0);
+        s.level = state.level || state.ev.level || 1;
+      }
+      s.wins = duelScore().w || 0;
+      s.coins = myCoins() || 0;
+    } catch (e) {}
+    return s;
+  }
+
+  function renderAch() {
+    var grid = el('achGrid'); if (!grid) return;
+    var got = achList();
+    var html = '';
+    for (var i = 0; i < ACHS.length; i++) {
+      var a = ACHS[i], on = got.indexOf(a.id) >= 0;
+      html += '<div class="ach' + (on ? ' on' : '') + '" data-a="' + a.id + '"><span class="ai">' + a.ico + '</span><span class="an">' + a.name + '</span></div>';
+    }
+    grid.innerHTML = html;
+    var c = el('achCount'); if (c) c.textContent = got.length + '/' + ACHS.length;
+  }
+
+  function checkAch() {
+    var snap = achSnapshot(), got = achList(), fresh = [];
+    for (var i = 0; i < ACHS.length; i++) {
+      var a = ACHS[i];
+      if (got.indexOf(a.id) >= 0) continue;
+      var ok = false;
+      try { ok = !!a.test(snap); } catch (e) {}
+      if (ok) { got.push(a.id); fresh.push(a); }
+    }
+    if (!fresh.length) return;
+    achSave(got);
+    renderAch();
+    var last = fresh[fresh.length - 1];
+    showToast(fresh.length > 1 ? ('🏆 ' + fresh.length + ' הישגים חדשים! ' + last.ico + ' ' + last.name) : ('🏆 הישג חדש: ' + last.ico + ' ' + last.name), 2200);
+    try { navigator.vibrate && navigator.vibrate([14, 40, 14, 40, 22]); } catch (e) {}
+    var node = document.querySelector('.ach[data-a="' + last.id + '"]');
+    if (node) { node.classList.add('pop'); setTimeout(function () { node.classList.remove('pop'); }, 700); }
+  }
+
   function updateStats() {
     var s = duelScore(), n = el('duelStats');
     if (!n) return;
@@ -2012,6 +2096,9 @@ var CORE = (function () {
   layout();
   newGeneration();
   if (restored) showToast('ממשיך מהמקום שבו הפסקת: דור ' + state.ev.generation, 2200);
+  renderAch();
+  checkAch();
+  setInterval(checkAch, 1200);
   requestAnimationFrame(frame);
 
   window.__moach = {
@@ -2034,6 +2121,10 @@ var CORE = (function () {
       };
     },
     history: function () { return state.ev.history.slice(); },
+    achievements: function () { return achList(); },
+    checkAch: checkAch,
+    renderAch: renderAch,
+    clearAch: function () { try { localStorage.removeItem(ACH_KEY); } catch (e) {} renderAch(); },
     pause: function (v) { state.paused = !!v; },
     setSpeed: function (v) { state.speedMul = Math.max(1, Math.min(24, v | 0)); el('speed').value = state.speedMul; },
     skip: function () { skipGeneration(); },
